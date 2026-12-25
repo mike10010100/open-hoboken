@@ -1,5 +1,6 @@
 import { HobokenViewer3D } from './viewer3d.js';
 import { HobokenExplorer2D } from './explorer2d.js';
+import { HobokenWalk3D, WALK_STARTS } from './walk3d.js';
 import { Inspector } from './inspector.js';
 import { buildSearchIndex, querySearch } from './search.js';
 
@@ -47,6 +48,12 @@ async function main() {
       onJump2D: (lon, lat) => {
         switchMode('2d');
         explorer2d.flyTo(lon, lat, 17.5);
+      },
+      onWalkBuilding: (b) => {
+        switchMode('walk');
+        walk3d.walkToBuilding(b);
+        document.getElementById('walk-hud-place').textContent = b.name || b.addr || `Block-Lot ${b.bl || b.id}`;
+        if (isMobile()) inspector.hide();
       },
       onFly3D: (lon, lat) => {
         // Find closest building or fly directly via rough local transform
@@ -128,42 +135,112 @@ async function main() {
         },
       },
     });
-    window.__openHoboken = { viewer3d, explorer2d };
 
-    // Mode Switching (3D City & X-Ray <-> 2D Time Machine)
+    const walkHudMeta = document.getElementById('walk-hud-meta');
+    const walk3d = new HobokenWalk3D(document.getElementById('canvas-walk'), data, {
+      onSelectBuilding: (b) => {
+        if (isMobile()) setControlsOpen(false);
+        inspector.showBuilding(b, walk3d.surgeFt);
+        syncMobileFab();
+      },
+      onSelectSewer: (s) => {
+        if (isMobile()) setControlsOpen(false);
+        inspector.showSewer(s);
+        syncMobileFab();
+      },
+      onSelectStation: (st, kind) => {
+        if (isMobile()) setControlsOpen(false);
+        inspector.showStation(st, kind);
+        syncMobileFab();
+      },
+      onWalkTelemetry: ({ gz, yawDeg }) => {
+        const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+        const card = dirs[Math.round(yawDeg / 45) % 8];
+        walkHudMeta.textContent = `Ground ${gz} ft NAVD88 · ${yawDeg}° ${card}`;
+      },
+    });
+    window.__openHoboken = { viewer3d, explorer2d, walk3d };
+
+    // Mode Switching (3D City & X-Ray <-> Street Walk <-> 2D Time Machine)
     const view3d = document.getElementById('view-3d');
+    const viewWalk = document.getElementById('view-walk');
     const view2d = document.getElementById('view-2d');
     const ctrl3d = document.getElementById('controls-3d');
+    const ctrlWalk = document.getElementById('controls-walk');
     const ctrl2d = document.getElementById('controls-2d');
     const tab3d = document.getElementById('tab-3d');
+    const tabWalk = document.getElementById('tab-walk');
     const tab2d = document.getElementById('tab-2d');
+
+    function rebuildBottomBar() {
+      const lmBar = document.getElementById('landmarks-bar');
+      lmBar.innerHTML = '';
+      if (currentMode === 'walk') {
+        WALK_STARTS.forEach((ws, idx) => {
+          const btn = document.createElement('button');
+          btn.className = 'landmark-pill' + (idx === 0 ? ' active' : '');
+          btn.textContent = ws.title;
+          btn.title = ws.desc;
+          btn.addEventListener('click', () => {
+            lmBar.querySelectorAll('.landmark-pill').forEach((p) => p.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById('walk-hud-place').textContent = ws.title;
+            walk3d.teleportTo(ws.x, ws.y, ws.yaw);
+          });
+          lmBar.appendChild(btn);
+        });
+      } else {
+        landmarks.forEach((lm, idx) => {
+          const btn = document.createElement('button');
+          btn.className = 'landmark-pill' + (idx === 0 ? ' active' : '');
+          btn.textContent = lm.title;
+          btn.title = lm.desc;
+          btn.addEventListener('click', () => {
+            lmBar.querySelectorAll('.landmark-pill').forEach((p) => p.classList.remove('active'));
+            btn.classList.add('active');
+            if (currentMode === '3d') viewer3d.flyToLandmark(lm);
+            else explorer2d.flyTo(lm.lon, lm.lat, lm.id === 'city' ? 14.3 : 16.5);
+          });
+          lmBar.appendChild(btn);
+        });
+      }
+    }
 
     function switchMode(mode) {
       currentMode = mode;
       const is3d = mode === '3d';
+      const isWalk = mode === 'walk';
+      const is2d = mode === '2d';
       view3d.hidden = !is3d;
-      view2d.hidden = is3d;
+      viewWalk.hidden = !isWalk;
+      view2d.hidden = !is2d;
       ctrl3d.hidden = !is3d;
-      ctrl2d.hidden = is3d;
+      ctrlWalk.hidden = !isWalk;
+      ctrl2d.hidden = !is2d;
       tab3d.classList.toggle('active', is3d);
-      tab2d.classList.toggle('active', !is3d);
+      tabWalk.classList.toggle('active', isWalk);
+      tab2d.classList.toggle('active', is2d);
       tab3d.setAttribute('aria-selected', String(is3d));
-      tab2d.setAttribute('aria-selected', String(!is3d));
-      document.getElementById('panel-title').textContent = is3d ? '3D City & X-Ray' : '2D Time Machine';
+      tabWalk.setAttribute('aria-selected', String(isWalk));
+      tab2d.setAttribute('aria-selected', String(is2d));
+      document.getElementById('panel-title').textContent = is3d ? '3D City & X-Ray' : (isWalk ? 'Street Walk' : '2D Time Machine');
       btnMobileXray.hidden = !is3d;
       btnMobileOrbit.hidden = !is3d;
       if (isMobile()) setControlsOpen(false);
       viewer3d.active = is3d;
+      walk3d.setActive(isWalk);
       if (is3d) {
         viewer3d.resize();
-      } else {
+      } else if (is2d) {
         explorer2d.init();
         explorer2d.resize();
       }
+      rebuildBottomBar();
       updateHash();
     }
 
     tab3d.addEventListener('click', () => switchMode('3d'));
+    tabWalk.addEventListener('click', () => switchMode('walk'));
     tab2d.addEventListener('click', () => switchMode('2d'));
 
     // Collapse / expand controls panel (desktop + mobile bottom sheet)
@@ -320,21 +397,54 @@ async function main() {
       });
     });
 
-    // Bottom Landmarks Bar
-    const lmBar = document.getElementById('landmarks-bar');
-    landmarks.forEach((lm, idx) => {
-      const btn = document.createElement('button');
-      btn.className = 'landmark-pill' + (idx === 0 ? ' active' : '');
-      btn.textContent = lm.title;
-      btn.title = lm.desc;
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.landmark-pill').forEach((p) => p.classList.remove('active'));
-        btn.classList.add('active');
-        if (currentMode === '3d') viewer3d.flyToLandmark(lm);
-        else explorer2d.flyTo(lm.lon, lm.lat, lm.id === 'city' ? 14.3 : 16.5);
+    // Street Walk Controls & Quick Pills
+    const chkWalkCutaway = document.getElementById('chk-walk-cutaway');
+    const btnWalkCutaway = document.getElementById('btn-walk-cutaway');
+    const chkWalkElev = document.getElementById('chk-walk-elev');
+    const btnWalkHeight = document.getElementById('btn-walk-height');
+    const chkWalkDusk = document.getElementById('chk-walk-dusk');
+    const btnWalkDusk = document.getElementById('btn-walk-dusk');
+    const rngWalkSurge = document.getElementById('rng-walk-surge');
+    const outWalkSurge = document.getElementById('out-walk-surge');
+
+    function syncWalkCutaway(on) {
+      chkWalkCutaway.checked = on;
+      btnWalkCutaway.classList.toggle('active', on);
+      walk3d.setSewerCutaway(on);
+    }
+    function syncWalkElev(on) {
+      chkWalkElev.checked = on;
+      btnWalkHeight.classList.toggle('active', on);
+      btnWalkHeight.textContent = on ? '↓ Eye' : '↑ 28′';
+      walk3d.setElevatedView(on);
+    }
+    function syncWalkDusk(on) {
+      chkWalkDusk.checked = on;
+      btnWalkDusk.classList.toggle('active', on);
+      walk3d.setDusk(on);
+    }
+    function applyWalkSurge(ft) {
+      rngWalkSurge.value = String(ft);
+      outWalkSurge.textContent = `${ft.toFixed(1)} ft`;
+      document.querySelectorAll('.chip[data-walk-surge]').forEach((c) => {
+        c.classList.toggle('active', parseFloat(c.dataset.walkSurge) === ft);
       });
-      lmBar.appendChild(btn);
+      walk3d.setStormSurge(ft);
+    }
+
+    chkWalkCutaway.addEventListener('change', () => syncWalkCutaway(chkWalkCutaway.checked));
+    btnWalkCutaway.addEventListener('click', () => syncWalkCutaway(!chkWalkCutaway.checked));
+    chkWalkElev.addEventListener('change', () => syncWalkElev(chkWalkElev.checked));
+    btnWalkHeight.addEventListener('click', () => syncWalkElev(!chkWalkElev.checked));
+    chkWalkDusk.addEventListener('change', () => syncWalkDusk(chkWalkDusk.checked));
+    btnWalkDusk.addEventListener('click', () => syncWalkDusk(!chkWalkDusk.checked));
+    rngWalkSurge.addEventListener('input', () => applyWalkSurge(parseFloat(rngWalkSurge.value)));
+    document.querySelectorAll('.chip[data-walk-surge]').forEach((c) => {
+      c.addEventListener('click', () => applyWalkSurge(parseFloat(c.dataset.walkSurge)));
     });
+
+    // Bottom Landmarks / Walk Corners Bar
+    rebuildBottomBar();
 
     // Search Bar
     const searchIndex = buildSearchIndex({ landmarks, buildings: buildings.buildings, transit });
@@ -356,6 +466,14 @@ async function main() {
         } else {
           viewer3d.flyTo(entry.x, entry.y, entry.data.z || 10, 620, 380);
           inspector.showStation(entry.data, 'TRANSIT STATION');
+        }
+      } else if (currentMode === 'walk') {
+        document.getElementById('walk-hud-place').textContent = entry.title;
+        if (entry.type === 'building') {
+          walk3d.walkToBuilding(entry.data);
+          inspector.showBuilding(entry.data, walk3d.surgeFt);
+        } else {
+          walk3d.teleportTo(entry.x, entry.y, 0.2);
         }
       } else {
         explorer2d.flyTo(entry.lon, entry.lat, 17.2);
@@ -443,6 +561,15 @@ async function main() {
     }
     if (initParams.get('mode') === '2d') {
       switchMode('2d');
+    } else if (initParams.get('mode') === 'walk') {
+      switchMode('walk');
+      const ws = WALK_STARTS.find((w) => w.id === initParams.get('place'));
+      if (ws) {
+        document.getElementById('walk-hud-place').textContent = ws.title;
+        walk3d.teleportTo(ws.x, ws.y, ws.yaw);
+      }
+      if (initParams.get('cutaway') === '1') syncWalkCutaway(true);
+      if (initParams.get('dusk') === '1') syncWalkDusk(true);
     }
 
     loader.hidden = true;

@@ -635,6 +635,78 @@ html, body {
 }
 .compass-btn:hover { border-color: var(--accent); }
 .compass-btn svg { transition: transform 0.05s linear; }
+
+/* Street Walk HUD, Joystick & Quick Pills */
+.walk-hud {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 26;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  background: var(--surface-strong);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.walk-hud-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 8px #22c55e;
+  flex-shrink: 0;
+}
+#walk-hud-meta { color: var(--muted); font-family: var(--mono); font-size: 11px; }
+
+.walk-joystick {
+  position: absolute;
+  left: 18px;
+  bottom: calc(74px + env(safe-area-inset-bottom));
+  z-index: 27;
+  width: 108px;
+  height: 108px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.55);
+  border: 2px solid rgba(148, 163, 184, 0.38);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  box-shadow: var(--shadow);
+}
+.walk-joystick-knob {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 35%, #7dd3fc, #0284c7);
+  border: 2px solid rgba(255, 255, 255, 0.75);
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.5);
+  pointer-events: none;
+}
+
+.walk-quick-pills {
+  position: absolute;
+  right: 14px;
+  bottom: calc(72px + env(safe-area-inset-bottom));
+  z-index: 27;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+@media (pointer: coarse), (max-width: 820px) {
+  .walk-joystick { display: flex; }
+}
 .landmark-pill {
   appearance: none;
   border: 1px solid transparent;
@@ -939,4 +1011,17 @@ html, body {
   .swipe-handle { width: 46px; height: 46px; font-size: 12px; }
   .compass-btn { top: 10px; right: 10px; width: 42px; height: 42px; }
   .fab-pill { padding: 8px 12px; font-size: 12.5px; }
+  .mode-tab { padding: 6px 9px; font-size: 12px; }
+  .walk-hud {
+    top: 10px;
+    max-width: calc(100vw - 20px);
+    padding: 6px 11px;
+    font-size: 11.5px;
+    white-space: normal;
+    flex-wrap: wrap;
+    justify-content: center;
+    border-radius: 12px;
+  }
+  .walk-joystick { left: 12px; bottom: calc(116px + env(safe-area-inset-bottom)); width: 96px; height: 96px; }
+  .walk-quick-pills { right: 10px; bottom: calc(116px + env(safe-area-inset-bottom)); }
 }

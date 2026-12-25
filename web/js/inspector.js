@@ -40,13 +40,14 @@ function esc(s) {
 }
 
 export class Inspector {
-  constructor({ onJump2D, onFly3D }) {
+  constructor({ onJump2D, onFly3D, onWalkBuilding }) {
     this.el = document.getElementById('inspector');
     this.kickerEl = document.getElementById('insp-kicker');
     this.titleEl = document.getElementById('insp-title');
     this.bodyEl = document.getElementById('insp-body');
     this.onJump2D = onJump2D;
     this.onFly3D = onFly3D;
+    this.onWalkBuilding = onWalkBuilding;
 
     document.getElementById('btn-close-inspector').addEventListener('click', () => this.hide());
   }
@@ -112,10 +113,14 @@ export class Inspector {
       ` : ''}
 
       <div class="insp-actions">
-        <button class="primary-btn" id="btn-insp-2d">Inspect in 1930–2025 Time Machine →</button>
+        <button class="primary-btn" id="btn-insp-walk">Walk This Block →</button>
+        <button class="primary-btn" id="btn-insp-2d" style="background:rgba(30,41,59,0.92);border:1px solid rgba(148,163,184,0.35)">1930–2025 →</button>
       </div>
     `;
 
+    this.bodyEl.querySelector('#btn-insp-walk').addEventListener('click', () => {
+      this.onWalkBuilding?.(b);
+    });
     this.bodyEl.querySelector('#btn-insp-2d').addEventListener('click', () => {
       this.onJump2D?.(b.lon, b.lat);
     });
