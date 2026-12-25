@@ -76,6 +76,15 @@
 
         <!-- 3D Hover Tooltip -->
         <div id="tooltip-3d" class="hover-tooltip" hidden></div>
+
+        <!-- Live Rotating Compass (tap to reset North-up) -->
+        <button id="btn-compass" class="compass-btn" title="Reset North-Up" aria-label="Reset camera to North-Up">
+          <svg viewBox="0 0 36 36" width="28" height="28" aria-hidden="true">
+            <polygon points="18,4 22.5,18 18,15.5 13.5,18" fill="#ef4444" />
+            <polygon points="18,32 22.5,18 18,20.5 13.5,18" fill="#94a3b8" />
+            <circle cx="18" cy="18" r="2.2" fill="#f8fafc" />
+          </svg>
+        </button>
       </section>
 
       <!-- 2D MapLibre Time Machine Container -->
@@ -261,6 +270,7 @@
       <div id="mobile-fab-row" class="mobile-fab-row mobile-only">
         <button id="btn-mobile-controls" class="fab-pill" aria-expanded="false">⚙ Controls</button>
         <button id="btn-mobile-xray" class="fab-pill fab-xray">◎ X-Ray</button>
+        <button id="btn-mobile-orbit" class="fab-pill" title="Toggle 1-finger Pan vs Orbit">↻ Orbit</button>
       </div>
 
       <!-- Bottom Landmark Camera Presets Bar -->

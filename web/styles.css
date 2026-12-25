@@ -612,6 +612,29 @@ html, body {
   border-color: var(--accent);
   color: #e0f2fe;
 }
+
+.compass-btn {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 26;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: border-color 0.15s, transform 0.15s;
+}
+.compass-btn:hover { border-color: var(--accent); }
+.compass-btn svg { transition: transform 0.05s linear; }
 .landmark-pill {
   appearance: none;
   border: 1px solid transparent;
@@ -914,4 +937,6 @@ html, body {
   }
 
   .swipe-handle { width: 46px; height: 46px; font-size: 12px; }
+  .compass-btn { top: 10px; right: 10px; width: 42px; height: 42px; }
+  .fab-pill { padding: 8px 12px; font-size: 12.5px; }
 }

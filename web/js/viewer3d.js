@@ -95,6 +95,9 @@ export class HobokenViewer3D {
     this.active = true;
     this.rafId = null;
     this.settleFrames = 4;
+    this.touchOrbitMode = false;
+    this.touchVel = { panX: 0, panZ: 0, theta: 0, phi: 0 };
+    this.compassSvg = document.querySelector('#btn-compass svg');
 
     this._initRenderer();
     this._initLights();
@@ -132,24 +135,40 @@ export class HobokenViewer3D {
     this.renderer.toneMappingExposure = 1.05;
     this.container.appendChild(this.renderer.domElement);
 
-    this.controls = new MapControls(this.camera, this.renderer.domElement);
+    const dom = this.renderer.domElement;
+
+    // Intercept touch pointer events in capture phase BEFORE MapControls sees them!
+    // Three.js MapControls uses broken midpoint-drag for TOUCH.DOLLY_ROTATE instead of
+    // true two-finger twist + parallel tilt. Desktop mouse/wheel stays on MapControls;
+    // mobile touch uses our dedicated Apple Maps / MapLibre-grade touch controller.
+    const blockTouchPointer = (e) => {
+      if (e.pointerType === 'touch') e.stopImmediatePropagation();
+    };
+    dom.addEventListener('pointerdown', blockTouchPointer, true);
+    dom.addEventListener('pointermove', blockTouchPointer, true);
+    dom.addEventListener('pointerup', blockTouchPointer, true);
+    dom.addEventListener('pointercancel', blockTouchPointer, true);
+
+    this.controls = new MapControls(this.camera, dom);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.14;
-    this.controls.maxPolarAngle = Math.PI * 0.485;
+    this.controls.minPolarAngle = 0.08;
+    this.controls.maxPolarAngle = 1.44;
     this.controls.minDistance = 120;
     this.controls.maxDistance = 14000;
+    this.controls.touches = { ONE: null, TWO: null };
     this.inRenderLoop = false;
     this.controls.addEventListener('change', () => {
       if (!this.inRenderLoop) this.requestRender(1);
     });
     this.controls.addEventListener('start', () => this.requestRender(20));
     this.controls.addEventListener('end', () => this.requestRender(15));
-    this.renderer.domElement.addEventListener('wheel', () => this.requestRender(18), { passive: true });
-    this.renderer.domElement.addEventListener('touchstart', () => this.requestRender(20), { passive: true });
-    this.renderer.domElement.addEventListener('touchmove', () => this.requestRender(16), { passive: true });
-    this.renderer.domElement.addEventListener('pointermove', (e) => {
-      if (e.buttons > 0) this.requestRender(12);
+    dom.addEventListener('wheel', () => this.requestRender(18), { passive: true });
+    dom.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'touch' && e.buttons > 0) this.requestRender(12);
     });
+
+    this._setupMobileTouch(dom);
 
     // Master world group scaled vertically by verticalScale
     this.worldGroup = new THREE.Group();
@@ -1133,47 +1152,301 @@ export class HobokenViewer3D {
       this.pointerDownPos = null;
       if (moved > 5) return; // Was a drag/orbit
 
-      const rect = dom.getBoundingClientRect();
-      const ndc = new THREE.Vector2(
-        ((e.clientX - rect.left) / rect.width) * 2 - 1,
-        -((e.clientY - rect.top) / rect.height) * 2 + 1
-      );
-      this.raycaster.setFromCamera(ndc, this.camera);
+    this._pickAtClientPos(e.clientX, e.clientY);
+    });
+  }
 
-      // Priority 1: Visible transit stations
-      const visStations = this.pickableStations.filter((m) => m.parent?.visible);
-      const stHits = this.raycaster.intersectObjects(visStations, false);
-      if (stHits.length) {
-        const { station, stationKind } = stHits[0].object.userData;
-        this.callbacks.onSelectStation?.(station, stationKind);
+  setTouchOrbitMode(enabled) {
+    this.touchOrbitMode = enabled;
+  }
+
+  resetNorthUp() {
+    const offset = this.camera.position.clone().sub(this.controls.target);
+    const sph = new THREE.Spherical().setFromVector3(offset);
+    let fromTheta = sph.theta;
+    while (fromTheta > Math.PI) fromTheta -= Math.PI * 2;
+    while (fromTheta < -Math.PI) fromTheta += Math.PI * 2;
+    this.animTarget = {
+      kind: 'spherical',
+      startTime: performance.now(),
+      duration: 500,
+      target: this.controls.target.clone(),
+      radius: sph.radius,
+      fromTheta,
+      toTheta: 0,
+      fromPhi: sph.phi,
+      toPhi: Math.max(0.25, Math.min(1.15, sph.phi)),
+    };
+    this.touchVel = { panX: 0, panZ: 0, theta: 0, phi: 0 };
+    this.requestRender(45);
+  }
+
+  _applySphericalDelta(dTheta, dPhi, scaleFactor = 1.0) {
+    const offset = this.camera.position.clone().sub(this.controls.target);
+    const sph = new THREE.Spherical().setFromVector3(offset);
+    sph.theta += dTheta;
+    sph.phi = Math.max(0.08, Math.min(1.44, sph.phi + dPhi));
+    sph.radius = Math.max(this.controls.minDistance, Math.min(this.controls.maxDistance, sph.radius * scaleFactor));
+    offset.setFromSpherical(sph);
+    this.camera.position.copy(this.controls.target).add(offset);
+    this.camera.lookAt(this.controls.target);
+  }
+
+  _panGround(dx, dy) {
+    const offset = this.camera.position.clone().sub(this.controls.target);
+    const sph = new THREE.Spherical().setFromVector3(offset);
+    const viewH = Math.max(1, this.renderer.domElement.clientHeight);
+    const vFov = THREE.MathUtils.degToRad(this.camera.fov);
+    const feetPerPx = (2 * sph.radius * Math.tan(vFov * 0.5)) / viewH;
+
+    // Ground-plane basis from camera look direction
+    const fwd = this.controls.target.clone().sub(this.camera.position);
+    fwd.y = 0;
+    if (fwd.lengthSq() < 1e-6) fwd.set(0, 0, -1);
+    else fwd.normalize();
+    const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
+
+    const depthScale = Math.min(2.1, 1 / Math.max(0.36, Math.cos(sph.phi)));
+    const move = new THREE.Vector3()
+      .addScaledVector(right, -dx * feetPerPx)
+      .addScaledVector(fwd, dy * feetPerPx * depthScale);
+
+    // Clamp cleanly inside Greater Hoboken bounds so users never pan off-world
+    const nextX = Math.max(-4200, Math.min(4200, this.controls.target.x + move.x));
+    const nextZ = Math.max(-5800, Math.min(5800, this.controls.target.z + move.z));
+    const appliedX = nextX - this.controls.target.x;
+    const appliedZ = nextZ - this.controls.target.z;
+
+    this.controls.target.x += appliedX;
+    this.controls.target.z += appliedZ;
+    this.camera.position.x += appliedX;
+    this.camera.position.z += appliedZ;
+    return { appliedX, appliedZ };
+  }
+
+  _setupMobileTouch(dom) {
+    let gesture = null;
+
+    const getTwoInfo = (t0, t1) => {
+      const dx = t1.clientX - t0.clientX;
+      const dy = t1.clientY - t0.clientY;
+      return {
+        dist: Math.max(10, Math.hypot(dx, dy)),
+        angle: Math.atan2(dy, dx),
+        midX: (t0.clientX + t1.clientX) * 0.5,
+        midY: (t0.clientY + t1.clientY) * 0.5,
+        p0x: t0.clientX,
+        p0y: t0.clientY,
+        p1x: t1.clientX,
+        p1y: t1.clientY,
+      };
+    };
+
+    dom.addEventListener('touchstart', (e) => {
+      if (!this.active) return;
+      e.preventDefault();
+      this.animTarget = null;
+      this.touchVel = { panX: 0, panZ: 0, theta: 0, phi: 0 };
+
+      const n = e.touches.length;
+      if (n === 1) {
+        const t = e.touches[0];
+        gesture = {
+          mode: 'one',
+          maxFingers: Math.max(gesture?.maxFingers || 1, 1),
+          startX: t.clientX,
+          startY: t.clientY,
+          lastX: t.clientX,
+          lastY: t.clientY,
+          startTime: performance.now(),
+          moved: 0,
+          ignoreUntil: 0,
+        };
+      } else if (n >= 2) {
+        const info = getTwoInfo(e.touches[0], e.touches[1]);
+        gesture = {
+          mode: 'two',
+          maxFingers: 2,
+          last: info,
+          twistAccum: 0,
+          twistEngaged: false,
+          tiltAccum: 0,
+          tiltEngaged: false,
+        };
+      }
+      this.requestRender(4);
+    }, { passive: false });
+
+    dom.addEventListener('touchmove', (e) => {
+      if (!this.active || !gesture) return;
+      e.preventDefault();
+      const now = performance.now();
+      const w = Math.max(1, dom.clientWidth);
+      const h = Math.max(1, dom.clientHeight);
+
+      if (e.touches.length === 1 && gesture.mode === 'one') {
+        const t = e.touches[0];
+        const dx = t.clientX - gesture.lastX;
+        const dy = t.clientY - gesture.lastY;
+        gesture.lastX = t.clientX;
+        gesture.lastY = t.clientY;
+        gesture.moved += Math.hypot(dx, dy);
+
+        // Brief cooldown when transitioning 2 -> 1 finger so lifting a pinch never jumps
+        if (now < gesture.ignoreUntil) return;
+
+        if (this.touchOrbitMode) {
+          const dTheta = -dx * (Math.PI * 1.45 / w);
+          const dPhi = -dy * (Math.PI * 1.05 / h);
+          this._applySphericalDelta(dTheta, dPhi, 1.0);
+          this.touchVel = { panX: 0, panZ: 0, theta: dTheta * 0.75, phi: dPhi * 0.75 };
+        } else {
+          const { appliedX, appliedZ } = this._panGround(dx, dy);
+          this.touchVel = { panX: appliedX * 0.7, panZ: appliedZ * 0.7, theta: 0, phi: 0 };
+        }
+        this.requestRender(16);
+      } else if (e.touches.length >= 2) {
+        const cur = getTwoInfo(e.touches[0], e.touches[1]);
+        if (gesture.mode !== 'two') {
+          gesture = {
+            mode: 'two',
+            maxFingers: 2,
+            last: cur,
+            twistAccum: 0,
+            twistEngaged: false,
+            tiltAccum: 0,
+            tiltEngaged: false,
+          };
+          return;
+        }
+        const prev = gesture.last;
+        gesture.last = cur;
+
+        // 1. Pinch zoom (distance ratio)
+        const scaleFactor = Math.max(0.75, Math.min(1.33, prev.dist / cur.dist));
+
+        // 2. Two-finger twist rotation (unwrap cleanly across +/- pi)
+        let dAngle = cur.angle - prev.angle;
+        while (dAngle > Math.PI) dAngle -= Math.PI * 2;
+        while (dAngle < -Math.PI) dAngle += Math.PI * 2;
+        gesture.twistAccum += Math.abs(dAngle);
+        if (gesture.twistAccum > 0.045) gesture.twistEngaged = true; // ~2.5 deg deadzone prevents pinch wobble
+        const dTheta = gesture.twistEngaged ? dAngle : 0;
+
+        // 3. Two-finger parallel vertical drag -> smooth 3D pitch tilt!
+        const dy0 = cur.p0y - prev.p0y;
+        const dy1 = cur.p1y - prev.p1y;
+        const dMidX = cur.midX - prev.midX;
+        const dMidY = cur.midY - prev.midY;
+        const parallelVertical = (dy0 * dy1 > 0) && Math.abs(dMidY) > Math.abs(dMidX) * 0.65;
+        let dPhi = 0;
+        if (parallelVertical && Math.abs(1 - scaleFactor) < 0.035) {
+          gesture.tiltAccum += Math.abs(dMidY);
+          if (gesture.tiltAccum > 10) gesture.tiltEngaged = true;
+        }
+        if (gesture.tiltEngaged && parallelVertical) {
+          // Drag both fingers UP -> tilt toward skyline horizon; DOWN -> top-down map
+          dPhi = -dMidY * (2.3 / h);
+        }
+
+        // Apply spherical zoom + twist + tilt
+        this._applySphericalDelta(dTheta, dPhi, scaleFactor);
+
+        // Gentle 2-finger midpoint pan when not tilting so zoom stays anchored under your fingers
+        if (!gesture.tiltEngaged) {
+          this._panGround(dMidX * 0.85, dMidY * 0.85);
+        }
+
+        this.touchVel = { panX: 0, panZ: 0, theta: dTheta * 0.6, phi: dPhi * 0.6 };
+        this.requestRender(16);
+      }
+    }, { passive: false });
+
+    const onTouchFinish = (e) => {
+      if (!gesture) return;
+      if (e.touches.length === 1) {
+        // Dropped cleanly from 2 fingers -> 1 finger without jumping!
+        const t = e.touches[0];
+        gesture = {
+          mode: 'one',
+          maxFingers: 2,
+          startX: t.clientX,
+          startY: t.clientY,
+          lastX: t.clientX,
+          lastY: t.clientY,
+          startTime: performance.now(),
+          moved: 999, // Never treat lift-after-pinch as a tap
+          ignoreUntil: performance.now() + 90,
+        };
+        this.touchVel = { panX: 0, panZ: 0, theta: 0, phi: 0 };
         return;
       }
 
-      // Priority 2: In X-Ray mode, check NHSA Sewers first!
-      if (this.xrayEnabled && this.sewerLinesMesh && this.sewersGroup.visible) {
-        const sHits = this.raycaster.intersectObject(this.sewerLinesMesh, false);
-        if (sHits.length) {
-          const segIdx = Math.floor(sHits[0].index / 2);
-          const sewerIdx = this.sewerLinesMesh.userData.segMap[segIdx];
-          const sewer = this.data.subsurface.sewers[sewerIdx];
-          if (sewer) {
-            this.callbacks.onSelectSewer?.(sewer);
-            return;
-          }
+      if (e.touches.length === 0) {
+        // Pure single-finger tap -> pick building/sewer/station
+        if (
+          gesture.maxFingers === 1 &&
+          gesture.moved < 10 &&
+          performance.now() - gesture.startTime < 350
+        ) {
+          this.touchVel = { panX: 0, panZ: 0, theta: 0, phi: 0 };
+          this._pickAtClientPos(gesture.lastX, gesture.lastY);
+        } else {
+          this.requestRender(18);
         }
+        gesture = null;
       }
+    };
 
-      // Priority 3: Buildings
-      const bHits = this.raycaster.intersectObjects([this.roofsMesh, this.wallsMesh], false);
-      if (bHits.length) {
-        const bIdx = bHits[0].object.userData.triMap[bHits[0].faceIndex];
-        const b = this.data.buildings.buildings[bIdx];
-        if (b) {
-          this.selectBuilding(bIdx);
-          this.callbacks.onSelectBuilding?.(b, bIdx);
+    dom.addEventListener('touchend', onTouchFinish, { passive: true });
+    dom.addEventListener('touchcancel', () => {
+      gesture = null;
+      this.touchVel = { panX: 0, panZ: 0, theta: 0, phi: 0 };
+    }, { passive: true });
+  }
+
+  _pickAtClientPos(clientX, clientY) {
+    const dom = this.renderer.domElement;
+    const rect = dom.getBoundingClientRect();
+    const ndc = new THREE.Vector2(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -((clientY - rect.top) / rect.height) * 2 + 1
+    );
+    this.raycaster.setFromCamera(ndc, this.camera);
+
+    // Priority 1: Visible transit stations
+    const visStations = this.pickableStations.filter((m) => m.parent?.visible);
+    const stHits = this.raycaster.intersectObjects(visStations, false);
+    if (stHits.length) {
+      const { station, stationKind } = stHits[0].object.userData;
+      this.callbacks.onSelectStation?.(station, stationKind);
+      return;
+    }
+
+    // Priority 2: In X-Ray mode, check NHSA Sewers first!
+    if (this.xrayEnabled && this.sewerLinesMesh && this.sewersGroup.visible) {
+      const sHits = this.raycaster.intersectObject(this.sewerLinesMesh, false);
+      if (sHits.length) {
+        const segIdx = Math.floor(sHits[0].index / 2);
+        const sewerIdx = this.sewerLinesMesh.userData.segMap[segIdx];
+        const sewer = this.data.subsurface.sewers[sewerIdx];
+        if (sewer) {
+          this.callbacks.onSelectSewer?.(sewer);
+          return;
         }
       }
-    });
+    }
+
+    // Priority 3: Buildings
+    const bHits = this.raycaster.intersectObjects([this.roofsMesh, this.wallsMesh], false);
+    if (bHits.length) {
+      const bIdx = bHits[0].object.userData.triMap[bHits[0].faceIndex];
+      const b = this.data.buildings.buildings[bIdx];
+      if (b) {
+        this.selectBuilding(bIdx);
+        this.callbacks.onSelectBuilding?.(b, bIdx);
+      }
+    }
   }
 
   requestRender(frames = 2) {
@@ -1192,15 +1465,54 @@ export class HobokenViewer3D {
     if (this.animTarget) {
       const t = Math.min(1, (performance.now() - this.animTarget.startTime) / this.animTarget.duration);
       const ease = 1 - Math.pow(1 - t, 3);
-      this.controls.target.lerpVectors(this.animTarget.fromTarget, this.animTarget.toTarget, ease);
-      this.camera.position.lerpVectors(this.animTarget.fromPos, this.animTarget.toPos, ease);
+      if (this.animTarget.kind === 'spherical') {
+        const th = this.animTarget.fromTheta + (this.animTarget.toTheta - this.animTarget.fromTheta) * ease;
+        const ph = this.animTarget.fromPhi + (this.animTarget.toPhi - this.animTarget.fromPhi) * ease;
+        const off = new THREE.Vector3().setFromSpherical(new THREE.Spherical(this.animTarget.radius, ph, th));
+        this.controls.target.copy(this.animTarget.target);
+        this.camera.position.copy(this.animTarget.target).add(off);
+      } else {
+        this.controls.target.lerpVectors(this.animTarget.fromTarget, this.animTarget.toTarget, ease);
+        this.camera.position.lerpVectors(this.animTarget.fromPos, this.animTarget.toPos, ease);
+      }
       if (t >= 1) this.animTarget = null;
       else keepGoing = true;
+    }
+
+    // Smooth touch inertia decay after finger lift
+    const tv = this.touchVel;
+    const hasTouchVel = Math.abs(tv.panX) > 0.25 || Math.abs(tv.panZ) > 0.25 || Math.abs(tv.theta) > 0.0008 || Math.abs(tv.phi) > 0.0008;
+    if (hasTouchVel) {
+      if (Math.abs(tv.panX) > 0.25 || Math.abs(tv.panZ) > 0.25) {
+        const nx = Math.max(-4200, Math.min(4200, this.controls.target.x + tv.panX));
+        const nz = Math.max(-5800, Math.min(5800, this.controls.target.z + tv.panZ));
+        const ax = nx - this.controls.target.x;
+        const az = nz - this.controls.target.z;
+        this.controls.target.x += ax;
+        this.controls.target.z += az;
+        this.camera.position.x += ax;
+        this.camera.position.z += az;
+      }
+      if (Math.abs(tv.theta) > 0.0008 || Math.abs(tv.phi) > 0.0008) {
+        this._applySphericalDelta(tv.theta, tv.phi, 1.0);
+      }
+      tv.panX *= 0.84;
+      tv.panZ *= 0.84;
+      tv.theta *= 0.84;
+      tv.phi *= 0.84;
+      keepGoing = true;
     }
 
     this.controls.update();
     this.renderer.render(this.scene, this.camera);
     this.inRenderLoop = false;
+
+    // Update live Compass needle rotation (North = -Z)
+    if (this.compassSvg) {
+      const off = this.camera.position.clone().sub(this.controls.target);
+      const deg = (Math.atan2(off.x, off.z) * 180) / Math.PI;
+      this.compassSvg.style.transform = `rotate(${deg.toFixed(1)}deg)`;
+    }
 
     if (this.settleFrames > 0) this.settleFrames--;
     if (keepGoing || this.settleFrames > 0) {

@@ -71,6 +71,8 @@ async function main() {
     const btnToggle = document.getElementById('btn-toggle-controls');
     const btnMobileControls = document.getElementById('btn-mobile-controls');
     const btnMobileXray = document.getElementById('btn-mobile-xray');
+    const btnMobileOrbit = document.getElementById('btn-mobile-orbit');
+    const btnCompass = document.getElementById('btn-compass');
     const mobileFabRow = document.getElementById('mobile-fab-row');
 
     function syncMobileFab() {
@@ -126,6 +128,7 @@ async function main() {
         },
       },
     });
+    window.__openHoboken = { viewer3d, explorer2d };
 
     // Mode Switching (3D City & X-Ray <-> 2D Time Machine)
     const view3d = document.getElementById('view-3d');
@@ -148,6 +151,7 @@ async function main() {
       tab2d.setAttribute('aria-selected', String(!is3d));
       document.getElementById('panel-title').textContent = is3d ? '3D City & X-Ray' : '2D Time Machine';
       btnMobileXray.hidden = !is3d;
+      btnMobileOrbit.hidden = !is3d;
       if (isMobile()) setControlsOpen(false);
       viewer3d.active = is3d;
       if (is3d) {
@@ -173,6 +177,14 @@ async function main() {
       chkXray.checked = !chkXray.checked;
       chkXray.dispatchEvent(new Event('change'));
     });
+    let mobileOrbitActive = false;
+    btnMobileOrbit.addEventListener('click', () => {
+      mobileOrbitActive = !mobileOrbitActive;
+      viewer3d.setTouchOrbitMode(mobileOrbitActive);
+      btnMobileOrbit.classList.toggle('active', mobileOrbitActive);
+      btnMobileOrbit.textContent = mobileOrbitActive ? '✋ Pan' : '↻ Orbit';
+    });
+    btnCompass.addEventListener('click', () => viewer3d.resetNorthUp());
 
     // Mobile floating search toggle
     const searchWrap = document.getElementById('search-wrap');
