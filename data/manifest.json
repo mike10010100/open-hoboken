@@ -1,0 +1,100 @@
+{
+  "project": "Open Hoboken",
+  "built_at": "2026-12-25T21:20:20.089500+00:00",
+  "crs": "EPSG:3424",
+  "vertical_datum": "NAVD88 (US survey feet)",
+  "origin_epsg3424": [
+    621500.0,
+    697200.0
+  ],
+  "counts": {
+    "buildings": 4343,
+    "building_provenance": {
+      "h_src:lidar_2014_ql2": 4307,
+      "fp_src:hoboken_gis": 4190,
+      "rf:flat": 3221,
+      "rf:pitched": 871,
+      "h_src:estimated_default": 19,
+      "rf:stepped": 251,
+      "h_src:units_inferred": 9,
+      "h_src:osm_height": 8,
+      "fp_src:osm_supplement": 153
+    },
+    "sewer_segments": 1671,
+    "catch_basins": 742,
+    "outfalls": 55,
+    "pump_stations": 7,
+    "stormwater_tanks": 64,
+    "hblr_stations": 4,
+    "bus_stops": 152,
+    "citibike_stations": 29
+  },
+  "sources": [
+    {
+      "name": "City of Hoboken ArcGIS Hub (LDmC4ZVHdfKcEzxl)",
+      "role": "Building footprints, zoning, redevelopment, historic district, 2023 street trees, streetlights, streets (curb/ROW widths), parks, flood zones, unit counts, rent control, NHSA sewers/inlets/pumps"
+    },
+    {
+      "name": "NJOGIS / NJGIN Statewide Framework",
+      "role": "MOD-IV parcels composite (PCL_MUN=0905), road centerlines, 1930\u20132020 WMS aerial archive, 2025 6-inch 4-band COG orthoimagery (s3://njogis-imagery/2025/cog/)"
+    },
+    {
+      "name": "USGS 3DEP NJ_NE6County_B23 (published Sep 2026)",
+      "role": "1m bare-earth DEM + 6 high-density LAZ LiDAR point clouds for 3D terrain, roof heights, roof forms, and newly constructed building detection"
+    },
+    {
+      "name": "NJ Transit GIS & Hudson County",
+      "role": "HBLR light rail, NJT commuter rail, PATH lines/stations, NJT bus routes/stops, Hoboken Hop"
+    },
+    {
+      "name": "OpenStreetMap Contributors (ODbL)",
+      "role": "Supplemental storefront/amenity POIs, landmark names, and fallback building heights"
+    }
+  ],
+  "files": {
+    "aerial-2025-bounds.json": {
+      "bytes": 591,
+      "sha256": "f5076fe3134625ccec68a578c2c6621564abeda6f0065042b1b842d02fe2919b"
+    },
+    "aerial-2025.jpg": {
+      "bytes": 2500474,
+      "sha256": "38cbd4ee42583d4f3e5f8217b5b3c4ae02addd2001ef265b52dfd2eb39ba8e07"
+    },
+    "buildings.json": {
+      "bytes": 1631965,
+      "sha256": "d5c3d8cd67823d31af109a49364752699e2bc5e2305344280f20a4c86c181eb3"
+    },
+    "landmarks.json": {
+      "bytes": 2707,
+      "sha256": "6acb8e1a436e3c1470dab08c1df07ea20c9ff16967cfc373fa811ad0f2ce76ac"
+    },
+    "lights.json": {
+      "bytes": 30982,
+      "sha256": "8dd803700aacf4022f6ee71629e6556cbc91af0cac376eff91825c22652b1682"
+    },
+    "parcels.geojson": {
+      "bytes": 2362544,
+      "sha256": "04147595884c8a100253f9aca14f5df2cc110727729720a1abc68d91d852942d"
+    },
+    "streets.json": {
+      "bytes": 82059,
+      "sha256": "00958ea29a176340b22eccb08a548406b930b107ed5dc8a1fc6ae981e6fb1bd2"
+    },
+    "subsurface.json": {
+      "bytes": 903171,
+      "sha256": "cbe6cde8f65135f771ed8ff40ba7454984f7f677701b9f4ea27a4df41e7561c4"
+    },
+    "terrain.json": {
+      "bytes": 297237,
+      "sha256": "b72c8d69b10023d33dc61befa8df167c15220152353bd8181f524baef474f18a"
+    },
+    "transit.json": {
+      "bytes": 92158,
+      "sha256": "ac30627a838deba83d248aeeeb9669ba5c01ee07e84c9bd38e5232e8ce718368"
+    },
+    "trees.json": {
+      "bytes": 274553,
+      "sha256": "2109925b03ed8ea0c65243ccbfa261e9cd495811865531cb670b32b425fb978b"
+    }
+  }
+}

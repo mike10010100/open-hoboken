@@ -1,0 +1,13 @@
+{
+  "id": "northwest-resiliency-park-2023",
+  "place": {
+    "name": "Northwest Resiliency Park",
+    "address": "1200 Madison Street, Hoboken, NJ 07030",
+    "lon": -74.0365,
+    "lat": 40.7536
+  },
+  "observation_date": "2023-06-09",
+  "source": "City of Hoboken Climate Action & Innovation / NJOGIS 2025 6-inch COG Orthoimagery",
+  "detail": "5-acre former BASF industrial site converted into New Jersey's largest resiliency park, combining 1M gallons of subsurface detention tanks and 1M gallons of green infrastructure storage in Hoboken's low-lying western basin (~4-6 ft NAVD88). Visible as open paved/industrial land in the 2012-2020 aerials and fully built in the 2025 aerial epoch.",
+  "limits": "Documents park opening and surface layout; actual storm detention volume varies by storm intensity and tide gate state."
+}

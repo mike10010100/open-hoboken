@@ -1,0 +1,110 @@
+[
+  {
+    "id": "city",
+    "title": "Citywide Overview",
+    "lon": -74.0324,
+    "lat": 40.7448,
+    "x": 182.1,
+    "y": -629.1,
+    "gz": 5.6,
+    "cam_dist": 3600,
+    "cam_elev": 2600,
+    "desc": "Full 1.25 sq mi Mile Square City \u2014 Castle Point bluff to western flood bowl"
+  },
+  {
+    "id": "terminal",
+    "title": "Hoboken Terminal & PATH",
+    "lon": -74.0282,
+    "lat": 40.7354,
+    "x": 1364.2,
+    "y": -4047.2,
+    "gz": 7.0,
+    "cam_dist": 1100,
+    "cam_elev": 620,
+    "desc": "1907 Beaux-Arts Lackawanna Terminal, NJT Rail, HBLR, PATH tubes & NY Waterway Ferry"
+  },
+  {
+    "id": "washington",
+    "title": "Washington Street Corridor",
+    "lon": -74.0298,
+    "lat": 40.743,
+    "x": 906.0,
+    "y": -1281.0,
+    "gz": 11.5,
+    "cam_dist": 950,
+    "cam_elev": 520,
+    "desc": "Historic main street \u2014 19th-century brick mixed-use storefronts, bus spine & bikeway"
+  },
+  {
+    "id": "castlepoint",
+    "title": "Castle Point & Stevens",
+    "lon": -74.0246,
+    "lat": 40.7447,
+    "x": 2343.4,
+    "y": -653.9,
+    "gz": 93.3,
+    "cam_dist": 1050,
+    "cam_elev": 640,
+    "desc": "Serpentinite bluff rising ~100 ft NAVD88 above the Hudson \u2014 Hoboken's highest point"
+  },
+  {
+    "id": "nw_park",
+    "title": "Northwest Resiliency Park",
+    "lon": -74.0365,
+    "lat": 40.7536,
+    "x": -970.8,
+    "y": 2570.7,
+    "gz": 94.6,
+    "cam_dist": 1000,
+    "cam_elev": 540,
+    "desc": "5-acre stormwater park storing up to 2M gallons in the western low-lying flood bowl"
+  },
+  {
+    "id": "pier_a",
+    "title": "Pier A & Sinatra Drive",
+    "lon": -74.0268,
+    "lat": 40.7376,
+    "x": 1747.8,
+    "y": -3243.7,
+    "gz": -2.1,
+    "cam_dist": 980,
+    "cam_elev": 500,
+    "desc": "Waterfront park overlooking Lower Manhattan & Historic Hoboken piers"
+  },
+  {
+    "id": "maxwell",
+    "title": "Maxwell Place & 14th St Pier",
+    "lon": -74.0258,
+    "lat": 40.751,
+    "x": 1998.5,
+    "y": 1639.4,
+    "gz": 15.7,
+    "cam_dist": 1100,
+    "cam_elev": 580,
+    "desc": "Former Maxwell House coffee plant site (see 1930\u20132025 swipe!) & 14th St Ferry"
+  },
+  {
+    "id": "church_sq",
+    "title": "Church Square Park & City Hall",
+    "lon": -74.0315,
+    "lat": 40.7418,
+    "x": 437.3,
+    "y": -1720.6,
+    "gz": 8.5,
+    "cam_dist": 900,
+    "cam_elev": 480,
+    "desc": "Historic 1883 City Hall, Public Library, and Victorian brownstone blocks"
+  },
+  {
+    "id": "southwest",
+    "title": "Southwest Park & Flood Bowl",
+    "lon": -74.0398,
+    "lat": 40.7378,
+    "x": -1854.9,
+    "y": -3190.0,
+    "gz": 5.2,
+    "cam_dist": 1050,
+    "cam_elev": 560,
+    "desc": "Low-lying western basin (~4 ft NAVD88), H1 pump station & Resiliency Park"
+  }
+]

@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+# Large raw downloaded source archives & LiDAR point clouds (reproducible via pipeline/fetch.py)
+sources/lidar/
+sources/raw/
+sources/aerial/
+# Temporary build scratch
+.cache/

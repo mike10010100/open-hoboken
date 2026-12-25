@@ -1,0 +1,13 @@
+{
+  "id": "hoboken-terminal-1907",
+  "place": {
+    "name": "Hoboken Terminal (Lackawanna Terminal)",
+    "address": "1 Hudson Place, Hoboken, NJ 07030",
+    "lon": -74.0282,
+    "lat": 40.7354
+  },
+  "observation_date": "1907-02-25",
+  "source": "National Register of Historic Places (NRHP #73001102) & NJ Transit Historic Preservation",
+  "detail": "Beaux-Arts copper-clad rail and ferry terminal designed by Kenneth M. Murchison for the Delaware, Lackawanna and Western Railroad; Bush-type train shed and iconic reconstructed 225-ft clock tower (rebuilt 2007).",
+  "limits": "Dates original terminal opening and clock tower reconstruction; does not specify current track-level elevation repairs."
+}
