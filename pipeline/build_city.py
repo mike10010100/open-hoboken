@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 from pyproj import Transformer
 from shapely.geometry import LineString, MultiLineString, MultiPolygon, Point, Polygon, mapping, shape
-from shapely.ops import transform as shp_transform
+from shapely.ops import linemerge, transform as shp_transform, unary_union
 from shapely.strtree import STRtree
 
 from config import (
@@ -18,14 +18,35 @@ from config import (
     CRS_WEBMERC,
     CRS_WGS84,
     DATA_DIR,
+    EVIDENCE_RECORDS,
     ORIGIN_E,
     ORIGIN_N,
+    OVERTURE_RELEASE,
     SCENE_MAX_E,
     SCENE_MAX_N,
     SCENE_MIN_E,
     SCENE_MIN_N,
     SOURCES_RAW,
 )
+
+GENERIC_FAC_NAMES = {
+    "COMMON ELEMENT",
+    "COMMON ELEMENTS",
+    "CONDO COMMON ELEMENT",
+    "CONDOMINIUM COMMON ELEMENT",
+    "COMMON AREA",
+    "PARKING AREA",
+    "PARKING",
+    "PARKING LOT",
+    "PARKING GARAGE",
+    "VACANT",
+    "VACANT LAND",
+    "OPEN SPACE",
+    "CONDO",
+    "NONE",
+    "N/A",
+    "NULL",
+}
 
 TO_LOCAL = Transformer.from_crs(CRS_WGS84, CRS_LOCAL, always_xy=True)
 TO_WGS84 = Transformer.from_crs(CRS_LOCAL, CRS_WGS84, always_xy=True)
@@ -258,7 +279,7 @@ def build_dedup_parcels():
                 best_val = vals[idx]
         return best_val if best_area > 5.0 else None
 
-    # Group MOD-IV rows by unique (block, lot)
+    # Group MOD-IV rows by unique (block, lot) and union ALL condo sub-polygons into the true base lot!
     grouped = {}
     for ft in modiv:
         p = ft.get("properties") or {}
@@ -274,7 +295,7 @@ def build_dedup_parcels():
                 "bl": bl,
                 "block": str(p.get("PCLBLOCK") or "").strip(),
                 "lot": str(p.get("PCLLOT") or "").strip(),
-                "geom_wgs": g,
+                "geoms_wgs": [],
                 "addrs": Counter(),
                 "classes": Counter(),
                 "bldg_descs": Counter(),
@@ -288,6 +309,7 @@ def build_dedup_parcels():
             }
             grouped[bl] = rec
 
+        rec["geoms_wgs"].append(g)
         loc = (p.get("PROP_LOC") or "").strip()
         if loc:
             rec["addrs"][loc] += 1
@@ -298,7 +320,7 @@ def build_dedup_parcels():
         if bd:
             rec["bldg_descs"][bd] += 1
         fn = (p.get("FAC_NAME") or "").strip()
-        if fn:
+        if fn and fn.upper() not in GENERIC_FAC_NAMES:
             rec["fac_names"].add(fn)
         yr = p.get("YR_CONSTR")
         if isinstance(yr, (int, float)) and 1750 <= int(yr) <= 2026:
@@ -323,7 +345,17 @@ def build_dedup_parcels():
     geojson_features = []
 
     for bl, rec in grouped.items():
-        shp_wgs = shape(rec["geom_wgs"])
+        # Union all condo sub-unit polygons + common-element base polygon so condo lots keep their full footprint!
+        shapes_wgs = []
+        for raw_g in rec["geoms_wgs"]:
+            s = shape(raw_g)
+            if not s.is_valid:
+                s = s.buffer(0)
+            if not s.is_empty:
+                shapes_wgs.append(s)
+        if not shapes_wgs:
+            continue
+        shp_wgs = shapes_wgs[0] if len(shapes_wgs) == 1 else unary_union(shapes_wgs)
         if not shp_wgs.is_valid:
             shp_wgs = shp_wgs.buffer(0)
         if shp_wgs.is_empty:
@@ -359,7 +391,8 @@ def build_dedup_parcels():
         elif rc.get("exempt"):
             rc_status = "Exempt"
 
-        bname = u25.get("bname") or (sorted(rec["fac_names"])[0] if rec["fac_names"] else "")
+        raw_bname = u25.get("bname") or (sorted(rec["fac_names"])[0] if rec["fac_names"] else "")
+        bname = "" if raw_bname.strip().upper() in GENERIC_FAC_NAMES else raw_bname.strip()
         area_sqft = round(shp_loc.area, 1)
 
         props = {
@@ -462,8 +495,42 @@ def parse_osm_pois_and_buildings():
     return pois, osm_bldgs
 
 
-def build_buildings(parcel_polys, parcel_records, parcel_tree, pois, osm_bldgs):
-    """Build compact 3D building dataset combining City footprints + 2026 LiDAR heights + 2025 aerial roof RGB + parcels + OSM."""
+def parse_overture_buildings():
+    """Load Overture Maps 2026-12-16.0 building footprints & measured heights in EPSG:3424."""
+    ov = load_raw("overture_buildings")
+    out = []
+    for ft in ov.get("features", []):
+        g = ft.get("geometry")
+        if not g:
+            continue
+        p = ft.get("properties") or {}
+        shp = shp_transform(TO_LOCAL.transform, shape(g))
+        if not shp.is_valid:
+            shp = shp.buffer(0)
+        geoms = [shp] if shp.geom_type == "Polygon" else (list(shp.geoms) if shp.geom_type == "MultiPolygon" else [])
+        h_m = p.get("height_m")
+        h_ft = round(float(h_m) * 3.28084, 1) if isinstance(h_m, (int, float)) and h_m > 2.0 else None
+        fl = p.get("num_floors")
+        floors = int(fl) if isinstance(fl, (int, float)) and 1 <= fl <= 80 else None
+        if floors and floors >= 3 and (h_ft is None or h_ft < floors * 8.0):
+            h_ft = round(floors * 11.2, 1)
+        for poly in geoms:
+            if poly.area < 40.0:
+                continue
+            out.append({
+                "poly": poly,
+                "name": (p.get("name") or "").strip(),
+                "h_ft": h_ft,
+                "floors": floors,
+                "roof_shape": (p.get("roof_shape") or "").strip(),
+                "src": (p.get("src") or "Overture").strip(),
+            })
+    print(f"  Parsed Overture {ov.get('release', OVERTURE_RELEASE)} buildings: {len(out):,} polygons ({sum(1 for b in out if b['h_ft']):,} with height)")
+    return out
+
+
+def build_buildings(parcel_polys, parcel_records, parcel_tree, pois, osm_bldgs, ov_bldgs):
+    """Build compact 3D building dataset combining City footprints + LiDAR + Overture 2026 heights + 2025 aerial roof RGB + parcels + OSM."""
     print("=== Building 3D citywide building inventory ===")
     lidar_npz = np.load(SOURCES_RAW / "lidar_derived" / "hoboken_lidar_3ft.npz", allow_pickle=True)
     dem = lidar_npz["dem_3ft"]
@@ -487,6 +554,8 @@ def build_buildings(parcel_polys, parcel_records, parcel_tree, pois, osm_bldgs):
     poi_tree = STRtree(poi_pts) if poi_pts else None
     osm_polys = [b["poly"] for b in osm_bldgs]
     osm_tree = STRtree(osm_polys) if osm_polys else None
+    ov_polys = [b["poly"] for b in ov_bldgs]
+    ov_tree = STRtree(ov_polys) if ov_polys else None
 
     # Gather source footprints: City Building_Footprints + LiDAR-detected NEW buildings
     candidates = []
@@ -553,12 +622,46 @@ def build_buildings(parcel_polys, parcel_records, parcel_tree, pois, osm_bldgs):
         osm_added += 1
     print(f"  Supplemented {osm_added} newer/unmapped Hoboken buildings from OpenStreetMap")
 
+    # Also supplement any 2026 Overture / Microsoft ML footprints missing from both City & OSM
+    existing_fp_tree = STRtree([c["poly"] for c in candidates]) if candidates else None
+    ov_added = 0
+    for idx, ob in enumerate(ov_bldgs):
+        poly = ob["poly"]
+        if poly.area < 450.0:
+            continue
+        if city_poly is not None and not city_poly.contains(poly.centroid):
+            continue
+        if existing_fp_tree is not None:
+            ov_area = sum(poly.intersection(candidates[i]["poly"]).area for i in existing_fp_tree.query(poly))
+            if ov_area / max(poly.area, 1.0) > 0.20:
+                continue
+        candidates.append({
+            "id": f"ov26-{idx + 1}",
+            "poly": poly,
+            "fp_src": "overture_2026",
+            "city_green_roof": False,
+        })
+        ov_added += 1
+    print(f"  Supplemented {ov_added} newer Hoboken buildings from Overture Maps {OVERTURE_RELEASE}")
+
     buildings_out = []
     stats = Counter()
 
     for c in candidates:
         poly = c["poly"]
         gz, rz, pz, ez, rform = sample_polygon_stats(poly, dem, bldg_dsm, all_dsm, l_min_e, l_max_n, cell_ft)
+
+        # Match best Overture 2026 building (for post-2014 / overbuild measured heights, floor counts, names)
+        ov_match = None
+        if ov_tree is not None:
+            best_ov = 0.0
+            for oidx in ov_tree.query(poly):
+                inter = poly.intersection(ov_polys[oidx])
+                if inter.area > best_ov:
+                    best_ov = inter.area
+                    ov_match = ov_bldgs[oidx]
+            if best_ov / max(poly.area, 1.0) < 0.25:
+                ov_match = None
 
         # Match best OSM building (for name, material, fallback height)
         osm_match = None
@@ -572,38 +675,79 @@ def build_buildings(parcel_polys, parcel_records, parcel_tree, pois, osm_bldgs):
             if best_ov / max(poly.area, 1.0) < 0.25:
                 osm_match = None
 
-        # Match primary overlapping parcel
+        # Match primary overlapping parcel PLUS record secondary overlapping addresses (attached rowhouses / multi-lot buildings!)
         p_rec = None
+        alt_addrs = []
         if parcel_tree is not None:
-            best_ov = 0.0
+            overlaps = []
             for pidx in parcel_tree.query(poly):
-                inter = poly.intersection(parcel_polys[pidx])
-                if inter.area > best_ov:
-                    best_ov = inter.area
-                    p_rec = parcel_records[pidx]
-            if best_ov / max(poly.area, 1.0) < 0.15:
-                p_rec = None
+                p_poly = parcel_polys[pidx]
+                inter_area = poly.intersection(p_poly).area
+                if inter_area > 40.0:
+                    overlaps.append((inter_area, inter_area / max(p_poly.area, 1.0), parcel_records[pidx]))
+            overlaps.sort(key=lambda t: t[0], reverse=True)
+            if overlaps and overlaps[0][0] / max(poly.area, 1.0) >= 0.15:
+                p_rec = overlaps[0][2]
+                primary_addr = (p_rec.get("addr") or "").strip().upper()
+                seen_alts = {primary_addr} if primary_addr else set()
+                for ia, frac_of_parcel, rec_i in overlaps[1:]:
+                    if frac_of_parcel >= 0.28 or ia / max(poly.area, 1.0) >= 0.12:
+                        a = (rec_i.get("addr") or "").strip()
+                        if a and a.upper() not in seen_alts:
+                            seen_alts.add(a.upper())
+                            alt_addrs.append(a)
 
-        # Determine final height + explicit provenance tag & honest date-conflict detection
+        # Determine final height + explicit provenance tag & honest post-2014 reconciliation
         yr_built = p_rec.get("yr") if p_rec else None
         date_conflict = bool(yr_built and yr_built > lidar_year)
+        lidar_h = (rz - gz) if (rz is not None and (rz - gz) >= 7.0) else None
+        ov_h = ov_match["h_ft"] if (ov_match and ov_match.get("h_ft") and 8.0 <= ov_match["h_ft"] <= 550.0) else None
+        osm_h = osm_match["h_ft"] if (osm_match and osm_match.get("h_ft") and 8.0 <= osm_match["h_ft"] <= 550.0) else None
 
-        if date_conflict and osm_match and osm_match["h_ft"]:
-            # Building built AFTER the LiDAR flight — prefer verified post-construction OSM height!
-            h_ft = max(10.0, min(500.0, osm_match["h_ft"]))
+        # Detect major post-2014 new tower / vertical expansion (e.g., Stevens University Center 2022 towers on exempt lot!)
+        overbuild_detected = bool(
+            lidar_epoch != "lidar_2026"
+            and lidar_h is not None
+            and ov_h is not None
+            and poly.area >= 600.0
+            and ov_h >= lidar_h + 22.0
+            and ov_h >= lidar_h * 1.45
+        )
+        post2014_needs_modern = (
+            lidar_epoch != "lidar_2026"
+            and (date_conflict or overbuild_detected or c["fp_src"] in ("osm_supplement", "overture_2026"))
+        )
+
+        if lidar_epoch == "lidar_2026" and lidar_h is not None:
+            h_ft = min(520.0, lidar_h)
+            peak_ft = min(550.0, max(h_ft, (pz - gz) if pz is not None else h_ft))
+            h_src = "lidar_2026"
+            date_conflict = False
+        elif post2014_needs_modern and (ov_h is not None or osm_h is not None):
+            # Upgrade post-2014 / redeveloped building to Overture 2026-12-16.0 (or higher OSM floor count)
+            if ov_h is not None and (osm_h is None or ov_h >= osm_h * 0.85):
+                h_ft = max(10.0, min(520.0, ov_h))
+                h_src = "overture_2026"
+            else:
+                h_ft = max(10.0, min(520.0, osm_h))
+                h_src = "osm_height"
             peak_ft = h_ft
-            h_src = "osm_height"
-        elif rz is not None and (rz - gz) >= 7.0 and not (date_conflict and (rz - gz) < 18.0):
-            h_ft = min(520.0, rz - gz)
+            date_conflict = False  # Resolved by post-construction 2026 measurement!
+        elif lidar_h is not None and not (date_conflict and lidar_h < 18.0):
+            h_ft = min(520.0, lidar_h)
             peak_ft = min(550.0, max(h_ft, (pz - gz) if pz is not None else h_ft))
             h_src = lidar_epoch
-        elif osm_match and osm_match["h_ft"]:
-            h_ft = max(10.0, min(500.0, osm_match["h_ft"]))
+        elif ov_h is not None:
+            h_ft = max(10.0, min(520.0, ov_h))
+            peak_ft = h_ft
+            h_src = "overture_2026"
+        elif osm_h is not None:
+            h_ft = max(10.0, min(520.0, osm_h))
             peak_ft = h_ft
             h_src = "osm_height"
-        elif p_rec and p_rec.get("units") and p_rec["units"] >= 4 and poly.area >= 800:
+        elif p_rec and p_rec.get("units") and p_rec["units"] >= 4 and poly.area >= 1400.0:
             # Infer modern multifamily story height from verified Hoboken unit count + footprint area
-            est_stories = max(2, min(18, round((p_rec["units"] * 1150.0) / max(poly.area * 0.78, 1.0))))
+            est_stories = max(2, min(14, round((p_rec["units"] * 1150.0) / max(poly.area * 0.78, 1.0))))
             h_ft = est_stories * 11.5
             peak_ft = h_ft
             h_src = "units_inferred"
@@ -648,10 +792,15 @@ def build_buildings(parcel_polys, parcel_records, parcel_tree, pois, osm_bldgs):
         name = ""
         if osm_match and osm_match["name"]:
             name = osm_match["name"]
+        elif ov_match and ov_match["name"]:
+            name = ov_match["name"]
         elif p_rec and p_rec.get("name"):
             name = p_rec["name"]
+        if name.strip().upper() in GENERIC_FAC_NAMES:
+            name = ""
 
         addr = (p_rec.get("addr") if p_rec else "") or (osm_match["addr"] if osm_match else "")
+        floors = (ov_match.get("floors") if ov_match else None) or (int(osm_match["levels"]) if (osm_match and str(osm_match.get("levels", "")).isdigit()) else None)
 
         rec = {
             "id": c["id"],
@@ -671,6 +820,10 @@ def build_buildings(parcel_polys, parcel_records, parcel_tree, pois, osm_bldgs):
         }
         if date_conflict:
             rec["dc"] = 1
+        if floors:
+            rec["fl"] = floors
+        if alt_addrs:
+            rec["alts"] = alt_addrs[:6]
         if ndvi is not None:
             rec["ndvi"] = ndvi
         if green_roof:
@@ -1040,17 +1193,20 @@ def build_subsurface(dem, l_min_e, l_max_n, cell_ft):
                                 "wgs": pts_wgs,
                             })
 
-    # Add Hoboken Wet Weather Pump Stations & ROW Green/Gray Stormwater Tanks
+    # Add Hoboken Wet Weather Pump Stations (skip duplicates already within 60 ft of NHSA pump records)
     for ft in load_raw("wet_weather_pumps").get("features", []):
         g = ft.get("geometry")
         if g and g.get("type") == "Point":
             lon, lat = g["coordinates"][:2]
             e, n = TO_LOCAL.transform(lon, lat)
+            lx, ly = r1(e - ORIGIN_E), r1(n - ORIGIN_N)
+            if any(math.hypot(ps["x"] - lx, ps["y"] - ly) < 60.0 for ps in pumps):
+                continue
             gz = sample_grid(dem, e, n, l_min_e, l_max_n, cell_ft, 6.0)
             pumps.append({
                 "name": (ft.get("properties", {}).get("Name") or "Wet Weather Pump Station").strip(),
-                "x": r1(e - ORIGIN_E),
-                "y": r1(n - ORIGIN_N),
+                "x": lx,
+                "y": ly,
                 "gz": r1(gz),
                 "lon": r6(lon),
                 "lat": r6(lat),
@@ -1208,6 +1364,110 @@ def build_transit(dem, l_min_e, l_max_n, cell_ft):
         e, n = TO_LOCAL.transform(lon, lat)
         ferries.append({"name": fname, "x": r1(e - ORIGIN_E), "y": r1(n - ORIGIN_N), "z": 4.0, "lon": lon, "lat": lat})
 
+    # Build continuous animation paths (sim_routes) for Living Transit & Waterfront Simulation!
+    def stitch_street_corridor(street_names, sort_north=True):
+        """Extract & order continuous 3D centerline points along a named Hoboken street corridor."""
+        pts_raw = []
+        target_names = {s.lower() for s in street_names}
+        for ft in load_raw("streets").get("features", []):
+            p = ft.get("properties") or {}
+            nm = (p.get("FULLNAME") or "").strip().lower()
+            if nm not in target_names:
+                continue
+            g = ft.get("geometry")
+            if not g:
+                continue
+            shp = shp_transform(TO_LOCAL.transform, shape(g))
+            lns = [shp] if shp.geom_type == "LineString" else (list(shp.geoms) if shp.geom_type == "MultiLineString" else [])
+            for ln in lns:
+                pts_raw.append(ln)
+        if not pts_raw:
+            return []
+        merged = linemerge(pts_raw)
+        cands = [merged] if merged.geom_type == "LineString" else list(merged.geoms)
+        # Keep main spine components (>= 400 ft long) ordered along North/South axis
+        cands = [ln for ln in cands if ln.length >= 400.0]
+        cands.sort(key=lambda ln: ln.centroid.y, reverse=not sort_north)
+        ordered = []
+        for ln in cands:
+            coords = list(ln.coords)
+            if (coords[-1][1] < coords[0][1]) == sort_north:
+                coords.reverse()
+            for x, y in coords:
+                if ordered and math.hypot(x - ordered[-1][0], y - ordered[-1][1]) < 6.0:
+                    continue
+                ordered.append((x, y))
+        out_pts = []
+        for x, y in ordered:
+            z = sample_grid(dem, x, y, l_min_e, l_max_n, cell_ft, 10.0)
+            out_pts.append([r1(x - ORIGIN_E), r1(y - ORIGIN_N), r1(z + 0.6)])
+        return out_pts
+
+    def best_merged_paths(lines_list, min_len=600.0, z_override=None, top_k=3):
+        lns = []
+        for item in lines_list:
+            pts = item.get("pts") or []
+            if len(pts) >= 2:
+                lns.append(LineString([(p[0], p[1]) for p in pts]))
+        if not lns:
+            return []
+        merged = linemerge(lns)
+        cands = [merged] if merged.geom_type == "LineString" else list(merged.geoms)
+        cands = sorted([ln for ln in cands if ln.length >= min_len], key=lambda ln: ln.length, reverse=True)[:top_k]
+        out = []
+        for ln in cands:
+            pts3 = []
+            for x, y in ln.simplify(2.5).coords:
+                z = z_override if z_override is not None else (sample_grid(dem, x + ORIGIN_E, y + ORIGIN_N, l_min_e, l_max_n, cell_ft, 10.0) + 1.2)
+                pts3.append([r1(x), r1(y), r1(z)])
+            if len(pts3) >= 2:
+                out.append(pts3)
+        return out
+
+    # 1. HBLR continuous routes (Hoboken Terminal <-> 2nd St <-> 9th St <-> Lincoln Harbor + Tonnelle bypass)
+    sim_hblr = [l["pts"] for l in hblr_lines if len(l["pts"]) >= 20]
+    # 2. PATH underground tunnels (-26 ft NAVD88) + schematic Hudson River tube approaches east toward Manhattan
+    path_west = best_merged_paths(path_lines, min_len=800.0, z_override=-26.0, top_k=2)
+    sim_path = []
+    for pw in path_west:
+        # Ensure path ends at Hoboken PATH station (x ~ 1192, y ~ -4027) then continues under the Hudson!
+        if pw[0][0] > pw[-1][0]:
+            pw = list(reversed(pw))
+        sim_path.append(pw + [[1650.0, -3890.0, -34.0], [2400.0, -3650.0, -48.0], [3450.0, -3300.0, -54.0]])
+    if not sim_path:
+        sim_path.append([[-261.7, -5113.8, -26.0], [1192.4, -4027.3, -26.0], [3450.0, -3300.0, -54.0]])
+    # 3. NJT Commuter Rail approaching Hoboken Terminal yard
+    sim_rail = best_merged_paths(rail_lines, min_len=500.0, top_k=2)
+    # 4. NJT Bus 126 (Washington St Northbound & Willow/Clinton Southbound)
+    wash_nb = stitch_street_corridor(["Washington St"], sort_north=True)
+    clinton_sb = stitch_street_corridor(["Clinton St"], sort_north=False)
+    willow_sb = stitch_street_corridor(["Willow Ave"], sort_north=False)
+    sim_bus = [p for p in [wash_nb, clinton_sb, willow_sb] if len(p) >= 6]
+    # 5. Hoboken Hop shuttles (Green/Red/Blue loops stitched along real corridors)
+    sim_hop = []
+    for hop_name in ("Green Hop", "Red Hop", "Blue Hop"):
+        segs = [l for l in hop_routes if l["name"] == hop_name]
+        merged_h = best_merged_paths(segs, min_len=600.0, top_k=1)
+        if merged_h:
+            sim_hop.append({"name": hop_name, "pts": merged_h[0]})
+    if not sim_hop and len(wash_nb) >= 6:
+        sim_hop.append({"name": "Green Hop", "pts": wash_nb})
+    # 6. NY Waterway Ferries across the Hudson (Hoboken Terminal -> Midtown/Brookfield & 14th St -> W 39th St)
+    sim_ferries = [
+        {
+            "name": "NY Waterway · Hoboken Terminal ↔ W. 39th St",
+            "pts": [[1630.0, -4120.0, 1.5], [2180.0, -3950.0, 1.5], [2860.0, -3420.0, 1.5], [3480.0, -2500.0, 1.5]],
+        },
+        {
+            "name": "NY Waterway · Hoboken Terminal ↔ Brookfield Pl",
+            "pts": [[1620.0, -4170.0, 1.5], [2200.0, -4320.0, 1.5], [2950.0, -4550.0, 1.5], [3480.0, -4780.0, 1.5]],
+        },
+        {
+            "name": "NY Waterway · Hoboken 14th St ↔ Midtown W. 39th",
+            "pts": [[2560.0, 2280.0, 1.5], [2960.0, 2320.0, 1.5], [3480.0, 2480.0, 1.5]],
+        },
+    ]
+
     payload = {
         "hblr_lines": hblr_lines,
         "hblr_stations": hblr_stations,
@@ -1220,6 +1480,14 @@ def build_transit(dem, l_min_e, l_max_n, cell_ft):
         "hop_routes": hop_routes,
         "citibike": citibike,
         "ferries": ferries,
+        "sim_routes": {
+            "hblr": sim_hblr,
+            "path": sim_path,
+            "rail": sim_rail,
+            "bus": sim_bus,
+            "hop": sim_hop,
+            "ferries": sim_ferries,
+        },
     }
     out = DATA_DIR / "transit.json"
     out.write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
@@ -1264,7 +1532,82 @@ def build_landmarks(dem, l_min_e, l_max_n, cell_ft):
     print(f"  Wrote data/landmarks.json ({len(out)} presets)")
 
 
-def write_manifest(bldg_payload, sub_payload, transit_payload):
+def build_evidence(bldg_payload, dem, l_min_e, l_max_n, cell_ft):
+    """Compile and PII-validate curated community evidence records from evidence/records/*.json -> data/evidence.json."""
+    print("=== Compiling community Evidence & Verification library ===")
+    records = []
+    email_re = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+    phone_re = re.compile(r"\b(?:\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]\d{3}[-.\s]\d{4}\b")
+    buildings = bldg_payload.get("buildings", [])
+
+    if EVIDENCE_RECORDS.exists():
+        for p in sorted(EVIDENCE_RECORDS.glob("*.json")):
+            raw_text = p.read_text(encoding="utf-8")
+            if email_re.search(raw_text) or phone_re.search(raw_text):
+                raise ValueError(f"PII (email/phone) detected in evidence record {p.name}!")
+            rec = json.loads(raw_text)
+            for req_key in ("id", "place", "observation_date", "source", "detail", "limits"):
+                if not rec.get(req_key):
+                    raise ValueError(f"Evidence record {p.name} missing required key: {req_key}")
+            place = rec["place"]
+            lon = float(place["lon"])
+            lat = float(place["lat"])
+            e, n = TO_LOCAL.transform(lon, lat)
+            lx, ly = r1(e - ORIGIN_E), r1(n - ORIGIN_N)
+            gz = r1(sample_grid(dem, e, n, l_min_e, l_max_n, cell_ft, 10.0))
+
+            # Auto-link nearest building (within 180 ft) or exact block-lot match
+            linked_b = None
+            target_bl = (place.get("bl") or "").strip()
+            if target_bl:
+                for b in buildings:
+                    if b.get("bl") == target_bl:
+                        linked_b = b
+                        break
+            if linked_b is None:
+                best_d = 180.0
+                for b in buildings:
+                    d = math.hypot(b["cx"] - lx, b["cy"] - ly)
+                    if d < best_d:
+                        best_d = d
+                        linked_b = b
+
+            records.append({
+                "id": rec["id"],
+                "category": rec.get("category") or "verification",
+                "place": {
+                    "name": place.get("name") or "",
+                    "address": place.get("address") or (linked_b.get("addr") if linked_b else ""),
+                    "bl": target_bl or (linked_b.get("bl") if linked_b else ""),
+                    "building_id": place.get("building_id") or (linked_b["id"] if linked_b else ""),
+                    "lon": r6(lon),
+                    "lat": r6(lat),
+                    "x": lx,
+                    "y": ly,
+                    "gz": gz,
+                },
+                "observation_date": rec["observation_date"],
+                "source": rec["source"],
+                "source_url": rec.get("source_url") or "",
+                "detail": rec["detail"],
+                "limits": rec["limits"],
+                "measured_height_ft": rec.get("measured_height_ft"),
+                "measured_floors": rec.get("measured_floors"),
+                "file": f"evidence/records/{p.name}",
+            })
+
+    payload = {
+        "schema_version": 1,
+        "count": len(records),
+        "records": records,
+    }
+    out = DATA_DIR / "evidence.json"
+    out.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    print(f"  Wrote data/evidence.json ({len(records)} verified records)")
+    return payload
+
+
+def write_manifest(bldg_payload, sub_payload, transit_payload, evidence_payload):
     """Write reproducible provenance & SHA-256 manifest for all generated static datasets."""
     files = {}
     for p in sorted(DATA_DIR.glob("*")):
@@ -1272,6 +1615,8 @@ def write_manifest(bldg_payload, sub_payload, transit_payload):
             h = hashlib.sha256(p.read_bytes()).hexdigest()
             files[p.name] = {"bytes": p.stat().st_size, "sha256": h}
 
+    b_stats = bldg_payload.get("stats", {})
+    uses_lidar26 = b_stats.get("h_src:lidar_2026", 0) > 0
     manifest = {
         "project": "Open Hoboken",
         "built_at": datetime.now(timezone.utc).isoformat(),
@@ -1280,7 +1625,7 @@ def write_manifest(bldg_payload, sub_payload, transit_payload):
         "origin_epsg3424": [ORIGIN_E, ORIGIN_N],
         "counts": {
             "buildings": bldg_payload["count"],
-            "building_provenance": bldg_payload["stats"],
+            "building_provenance": b_stats,
             "sewer_segments": len(sub_payload["sewers"]),
             "catch_basins": len(sub_payload["inlets"]),
             "outfalls": len(sub_payload["outfalls"]),
@@ -1289,13 +1634,15 @@ def write_manifest(bldg_payload, sub_payload, transit_payload):
             "hblr_stations": len(transit_payload["hblr_stations"]),
             "bus_stops": len(transit_payload["bus_stops"]),
             "citibike_stations": len(transit_payload["citibike"]),
+            "evidence_records": evidence_payload["count"],
         },
         "sources": [
             {"name": "City of Hoboken ArcGIS Hub (LDmC4ZVHdfKcEzxl)", "role": "Building footprints, zoning, redevelopment, historic district, 2023 street trees, streetlights, streets (curb/ROW widths), parks, flood zones, unit counts, rent control, NHSA sewers/inlets/pumps"},
-            {"name": "NJOGIS / NJGIN Statewide Framework", "role": "MOD-IV parcels composite (PCL_MUN=0905), road centerlines, 1930–2020 WMS aerial archive, 2025 6-inch 4-band COG orthoimagery (s3://njogis-imagery/2025/cog/)"},
-            {"name": "USGS 3DEP NJ_NE6County_B23 (published Sep 2026)", "role": "1m bare-earth DEM + 6 high-density LAZ LiDAR point clouds for 3D terrain, roof heights, roof forms, and newly constructed building detection"},
+            {"name": "NJOGIS / NJGIN Statewide Framework", "role": "MOD-IV parcels composite (PCL_MUN=0905, full condo lot union), road centerlines, 1930–2020 WMS aerial archive, 2025 6-inch 4-band COG orthoimagery (s3://njogis-imagery/2025/cog/)"},
+            {"name": "USGS 3DEP NJ_NE6County_B23 (Sep 2026) & NJOGIS QL2 LiDAR", "role": "Sep 2026 1m bare-earth DEM for terrain & flood modeling; " + ("Sep 2026 QL1 LAZ point clouds for 3D roofs" if uses_lidar26 else "NJOGIS Post-Sandy QL2 classified LiDAR for baseline 3D roofs + roof forms (optional --lidar-2026 flag for full 2026 LAZ)")},
+            {"name": f"Overture Maps Foundation ({OVERTURE_RELEASE})", "role": "2026 global building footprints & measured heights/floor counts upgrading post-2014 towers, vertical overbuilds & missing footprints"},
             {"name": "NJ Transit GIS & Hudson County", "role": "HBLR light rail, NJT commuter rail, PATH lines/stations, NJT bus routes/stops, Hoboken Hop"},
-            {"name": "OpenStreetMap Contributors (ODbL)", "role": "Supplemental storefront/amenity POIs, landmark names, and fallback building heights"},
+            {"name": "OpenStreetMap Contributors (ODbL) & Community Evidence", "role": "Ground-floor storefront/amenity POIs, landmark names, and curated community verification records in evidence/records/"},
         ],
         "files": files,
     }
@@ -1313,13 +1660,15 @@ def main():
 
     parcel_polys, parcel_records, parcel_tree = build_dedup_parcels()
     pois, osm_bldgs = parse_osm_pois_and_buildings()
-    bldg_payload = build_buildings(parcel_polys, parcel_records, parcel_tree, pois, osm_bldgs)
+    ov_bldgs = parse_overture_buildings()
+    bldg_payload = build_buildings(parcel_polys, parcel_records, parcel_tree, pois, osm_bldgs, ov_bldgs)
     build_streets_and_parks(dem, l_min_e, l_max_n, cell_ft)
     build_trees_and_lights(dem, all_dsm, l_min_e, l_max_n, cell_ft)
     sub_payload = build_subsurface(dem, l_min_e, l_max_n, cell_ft)
     transit_payload = build_transit(dem, l_min_e, l_max_n, cell_ft)
     build_landmarks(dem, l_min_e, l_max_n, cell_ft)
-    write_manifest(bldg_payload, sub_payload, transit_payload)
+    evidence_payload = build_evidence(bldg_payload, dem, l_min_e, l_max_n, cell_ft)
+    write_manifest(bldg_payload, sub_payload, transit_payload, evidence_payload)
 
 
 if __name__ == "__main__":

@@ -58,8 +58,12 @@
         <button id="btn-mobile-search" class="icon-btn mobile-only" aria-label="Search Hoboken" title="Search">
           🔍
         </button>
-        <button id="btn-provenance" class="icon-btn" title="Data Sources &amp; Provenance">
-          <span class="lbl-full">Sources</span><span class="lbl-short">Info</span>
+        <button id="btn-evidence" class="icon-btn" title="Community Evidence &amp; Verification Studio">
+          <span class="lbl-full">✓ Evidence</span><span class="lbl-short">✓</span>
+          <span id="evidence-count-pill" class="count-pill">8</span>
+        </button>
+        <button id="btn-provenance" class="icon-btn" title="Data Sources &amp; Provenance" aria-label="Data Sources and Provenance">
+          <span class="lbl-full">Sources</span><span class="lbl-short">ⓘ</span>
         </button>
       </div>
     </header>
@@ -218,13 +222,23 @@
             </div>
 
             <div class="ctrl-group">
-              <div class="ctrl-label">Transit &amp; Mobility</div>
+              <div class="ctrl-head">
+                <span class="ctrl-label">Transit &amp; Waterfront Sim</span>
+                <label class="switch">
+                  <input type="checkbox" id="chk-live-transit" checked />
+                  <span>Live Sim</span>
+                </label>
+              </div>
+              <div class="transit-sim-bar">
+                <button class="chip" id="btn-transit-pause">⏸ Pause</button>
+                <button class="chip" id="btn-transit-speed">1× Speed</button>
+              </div>
               <div class="check-grid">
                 <label><input type="checkbox" id="chk-hblr" checked /> <i class="dot" style="--c:#06b6d4"></i> HBLR Light Rail</label>
                 <label><input type="checkbox" id="chk-rail" checked /> <i class="dot" style="--c:#f59e0b"></i> NJT Rail</label>
                 <label><input type="checkbox" id="chk-path" checked /> <i class="dot" style="--c:#3b82f6"></i> PATH Tubes</label>
-                <label><input type="checkbox" id="chk-bus" /> <i class="dot" style="--c:#a855f7"></i> NJT Buses</label>
-                <label><input type="checkbox" id="chk-hop" /> <i class="dot" style="--c:#ec4899"></i> Hoboken Hop</label>
+                <label><input type="checkbox" id="chk-bus" /> <i class="dot" style="--c:#a855f7"></i> NJT Bus Lines</label>
+                <label><input type="checkbox" id="chk-hop" /> <i class="dot" style="--c:#ec4899"></i> Hop Lines</label>
                 <label><input type="checkbox" id="chk-bikes" /> <i class="dot" style="--c:#22c55e"></i> Citi Bike &amp; Lanes</label>
               </div>
             </div>
@@ -272,10 +286,11 @@
             </div>
 
             <div class="ctrl-group">
-              <div class="ctrl-label">Viewpoint &amp; Lighting</div>
+              <div class="ctrl-label">Viewpoint, Transit &amp; Lighting</div>
               <div class="check-grid">
                 <label><input type="checkbox" id="chk-walk-elev" /> Elevated (28 ft)</label>
                 <label><input type="checkbox" id="chk-walk-dusk" /> Dusk Glow</label>
+                <label><input type="checkbox" id="chk-walk-transit" checked /> Live Transit</label>
               </div>
             </div>
 
@@ -293,7 +308,7 @@
             <div class="ctrl-group">
               <div class="ctrl-label">2D Vector Overlays (Right Side)</div>
               <div class="check-grid single-col">
-                <label><input type="checkbox" id="chk-2d-parcels" checked /> Tax Parcels (4,546 Base Lots)</label>
+                <label><input type="checkbox" id="chk-2d-parcels" checked /> Tax Parcels (4,553 Base Lots)</label>
                 <label><input type="checkbox" id="chk-2d-flood" /> FEMA / Advisory Flood Zones</label>
                 <label><input type="checkbox" id="chk-2d-sewers" /> NHSA Sewer Pipes &amp; Outfalls</label>
                 <label><input type="checkbox" id="chk-2d-inlets" /> Catch Basins, Pumps &amp; Tanks</label>
@@ -363,6 +378,15 @@
         <button id="btn-close-sources" class="collapse-btn">×</button>
       </div>
       <div id="sources-body" class="modal-body"></div>
+    </dialog>
+
+    <!-- Community Evidence & Verification Studio Modal -->
+    <dialog id="evidence-dialog" class="modal-dialog modal-wide">
+      <div class="modal-header">
+        <h2>Community Evidence &amp; Verification Studio</h2>
+        <button id="btn-close-evidence" class="collapse-btn">×</button>
+      </div>
+      <div id="evidence-body" class="modal-body"></div>
     </dialog>
   </div>
 

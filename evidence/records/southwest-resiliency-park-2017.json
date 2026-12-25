@@ -1,0 +1,16 @@
+{
+  "id": "southwest-resiliency-park-2017",
+  "category": "infrastructure",
+  "place": {
+    "name": "Southwest Resiliency Park",
+    "address": "58 Jackson Street, Hoboken, NJ 07030",
+    "bl": "12-16",
+    "lon": -74.0398,
+    "lat": 40.7378
+  },
+  "observation_date": "2017-09-29",
+  "source": "City of Hoboken Climate Action & Innovation / NJOGIS 2012 vs 2025 Aerials",
+  "source_url": "https://www.hobokennj.gov/resources/southwest-resiliency-park",
+  "detail": "1-acre resiliency park opened in 2017 in Hoboken's low-lying southwest flood bowl (~4 ft NAVD88), incorporating bioswales, rain gardens, porous pavers, and an underground 200,000-gallon stormwater detention system.",
+  "limits": "Documents initial 2017 park footprint and design storage; ongoing adjacent block expansion phases are tracked separately."
+}

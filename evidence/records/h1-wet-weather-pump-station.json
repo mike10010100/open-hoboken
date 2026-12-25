@@ -1,0 +1,15 @@
+{
+  "id": "h1-wet-weather-pump-station",
+  "category": "infrastructure",
+  "place": {
+    "name": "H1 Wet Weather Pump Station",
+    "address": "Observer Highway & Madison Street, Hoboken, NJ 07030",
+    "lon": -74.030711,
+    "lat": 40.735364
+  },
+  "observation_date": "2011-01-01",
+  "source": "North Hudson Sewerage Authority (NHSA) & City of Hoboken Flood Resiliency GIS",
+  "source_url": "https://www.hobokennj.gov/resources/rebuild-by-design",
+  "detail": "50-million-gallon-per-day wet-weather stormwater pumping station serving southern and western Hoboken's low-lying combined sewer basin (grade ~9.5 ft NAVD88, invert below sea level).",
+  "limits": "Documents public pump location and rated capacity; real-time pump status and tide-gate telemetry are not streamed."
+}

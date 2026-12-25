@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { MapControls } from '../vendor/MapControls.js';
+import { TransitSimulator } from './transitSim.js';
 
 /**
  * Open Hoboken 3D City, Subterranean Sewer X-Ray & Storm-Surge Viewer (Three.js WebGL2).
@@ -33,7 +34,8 @@ function eraColor(yr) {
 
 function auditColor(b) {
   if (b.dc) return [0.96, 0.62, 0.12];           // Post-2014 date conflict (needs height review)
-  if (b.fp_src === 'lidar_2026_detected') return [0.88, 0.35, 0.92];
+  if (b.fp_src === 'lidar_2026_detected' || b.fp_src === 'overture_2026') return [0.88, 0.35, 0.92];
+  if (b.h_src === 'overture_2026') return [0.16, 0.80, 0.88]; // 2026 Overture upgraded height
   if (b.h_src === 'lidar_2026' || b.h_src === 'lidar_2014_ql2') return [0.22, 0.78, 0.48];
   if (b.h_src === 'osm_height') return [0.24, 0.72, 0.95];
   if (b.h_src === 'units_inferred') return [0.65, 0.55, 0.96];
@@ -94,6 +96,7 @@ export class HobokenViewer3D {
     this.pointerDownPos = null;
     this.active = true;
     this.rafId = null;
+    this.lastFrameMs = performance.now();
     this.settleFrames = 4;
     this.touchOrbitMode = false;
     this.touchVel = { panX: 0, panZ: 0, theta: 0, phi: 0 };
@@ -843,6 +846,28 @@ export class HobokenViewer3D {
     }
     this.bikesGroup.visible = false;
     this.worldGroup.add(this.bikesGroup);
+
+    // Phase 3: Living Transit & Waterfront Simulation (HBLR, underground PATH, NJT Rail, Bus 126, Hop & Ferries!)
+    this.transitSim = new TransitSimulator(tr, { scale: 1.35, dusk: false, isStreetWalk: false });
+    this.worldGroup.add(this.transitSim.root);
+  }
+
+  setLiveTransit(enabled) {
+    if (!this.transitSim) return;
+    this.transitSim.setEnabled(enabled);
+    this.requestRender(4);
+  }
+
+  setTransitPaused(paused) {
+    if (!this.transitSim) return;
+    this.transitSim.setPaused(paused);
+    this.requestRender(2);
+  }
+
+  setTransitSpeed(mult) {
+    if (!this.transitSim) return;
+    this.transitSim.setSpeed(mult);
+    this.requestRender(2);
   }
 
   setStyle(mode) {
@@ -959,6 +984,7 @@ export class HobokenViewer3D {
       this.inletsGroup.visible = true;
       this.pathGroup.visible = true;
     }
+    if (this.transitSim) this.transitSim.setXRay(enabled);
     this._updateAtmosphere();
     this.requestRender(2);
     return gOp;
@@ -1036,6 +1062,9 @@ export class HobokenViewer3D {
       labels: this.labelsGroup,
     };
     if (map[key]) map[key].visible = visible;
+    if (this.transitSim && ['hblr', 'rail', 'path', 'bus', 'hop'].includes(key)) {
+      this.transitSim.setLayerVisible(key, visible);
+    }
     this.requestRender(2);
   }
 
@@ -1414,6 +1443,15 @@ export class HobokenViewer3D {
     );
     this.raycaster.setFromCamera(ndc, this.camera);
 
+    // Priority 0: Moving transit vehicles (trains, buses, Hop shuttles, ferries)
+    if (this.transitSim) {
+      const vHits = this.raycaster.intersectObjects(this.transitSim.getPickables(), false);
+      if (vHits.length) {
+        this.callbacks.onSelectVehicle?.(vHits[0].object.userData.vehicle);
+        return;
+      }
+    }
+
     // Priority 1: Visible transit stations
     const visStations = this.pickableStations.filter((m) => m.parent?.visible);
     const stHits = this.raycaster.intersectObjects(visStations, false);
@@ -1461,7 +1499,19 @@ export class HobokenViewer3D {
     if (!this.active) return;
 
     this.inRenderLoop = true;
+    const nowMs = performance.now();
+    const dt = Math.min(0.08, Math.max(0.001, (nowMs - this.lastFrameMs) / 1000));
+    this.lastFrameMs = nowMs;
+
     let keepGoing = false;
+    if (this.transitSim && this.transitSim.isAnimating()) {
+      this.transitSim.update(dt, this.surgeFt);
+      // Gentle living Hudson water sheen
+      if (this.waterMat) {
+        this.waterMat.emissiveIntensity = 0.26 + Math.sin(nowMs * 0.0016) * 0.07;
+      }
+      keepGoing = true;
+    }
     if (this.animTarget) {
       const t = Math.min(1, (performance.now() - this.animTarget.startTime) / this.animTarget.duration);
       const ease = 1 - Math.pow(1 - t, 3);

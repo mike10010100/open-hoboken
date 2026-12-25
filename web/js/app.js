@@ -2,6 +2,7 @@ import { HobokenViewer3D } from './viewer3d.js';
 import { HobokenExplorer2D } from './explorer2d.js';
 import { HobokenWalk3D, WALK_STARTS } from './walk3d.js';
 import { Inspector } from './inspector.js';
+import { EvidenceManager } from './evidence.js';
 import { buildSearchIndex, querySearch } from './search.js';
 
 const STYLE_LEGENDS = {
@@ -9,7 +10,7 @@ const STYLE_LEGENDS = {
   cad: '<span><i class="dot" style="--c:#3b6e8c"></i>Low Flood Bowl</span><span><i class="dot" style="--c:#a5b4c4"></i>Castle Point Bluff</span>',
   use: '<span><i class="dot" style="--c:#d99e7a"></i>Residential</span><span><i class="dot" style="--c:#f5ad47"></i>Mixed-Use</span><span><i class="dot" style="--c:#59b8eb"></i>Apartments</span><span><i class="dot" style="--c:#f27359"></i>Commercial</span><span><i class="dot" style="--c:#38ccb8"></i>Stevens / Civic</span>',
   year: '<span><i class="dot" style="--c:#c75740"></i>Pre-1900</span><span><i class="dot" style="--c:#e68c42"></i>1900–24</span><span><i class="dot" style="--c:#ebd652"></i>1925–59</span><span><i class="dot" style="--c:#47b8f0"></i>1995–13</span><span><i class="dot" style="--c:#b87afa"></i>2014+</span>',
-  audit: '<span><i class="dot" style="--c:#38c77a"></i>LiDAR Measured</span><span><i class="dot" style="--c:#3db8f2"></i>OSM Height</span><span><i class="dot" style="--c:#f59e1f"></i>Post-2014 Check</span><span><i class="dot" style="--c:#eb5252"></i>Estimated</span>',
+  audit: '<span><i class="dot" style="--c:#38c77a"></i>LiDAR</span><span><i class="dot" style="--c:#29ccd9"></i>Overture 2026</span><span><i class="dot" style="--c:#f59e1f"></i>Needs Review</span><span><i class="dot" style="--c:#eb5252"></i>Estimated</span>',
 };
 
 async function fetchJSON(url) {
@@ -24,7 +25,7 @@ async function main() {
 
   try {
     loaderStatus.textContent = 'Loading terrain, buildings, parcels, sewers & transit…';
-    const [manifest, terrain, aerialBounds, buildings, parcels, streets, trees, lights, subsurface, transit, landmarks] = await Promise.all([
+    const [manifest, terrain, aerialBounds, buildings, parcels, streets, trees, lights, subsurface, transit, landmarks, evidence] = await Promise.all([
       fetchJSON('../data/manifest.json'),
       fetchJSON('../data/terrain.json'),
       fetchJSON('../data/aerial-2025-bounds.json'),
@@ -36,14 +37,16 @@ async function main() {
       fetchJSON('../data/subsurface.json'),
       fetchJSON('../data/transit.json'),
       fetchJSON('../data/landmarks.json'),
+      fetchJSON('../data/evidence.json').catch(() => ({ count: 0, records: [] })),
     ]);
 
-    const data = { manifest, terrain, aerialBounds, buildings, parcels, streets, trees, lights, subsurface, transit, landmarks };
+    const data = { manifest, terrain, aerialBounds, buildings, parcels, streets, trees, lights, subsurface, transit, landmarks, evidence };
     loaderStatus.textContent = `Building 3D scene (${buildings.count.toLocaleString()} buildings, ${subsurface.sewers.length.toLocaleString()} sewer pipes)…`;
 
     let currentMode = '3d';
     let currentSurge = 0;
 
+    let evidenceMgr = null;
     const inspector = new Inspector({
       onJump2D: (lon, lat) => {
         switchMode('2d');
@@ -56,7 +59,6 @@ async function main() {
         if (isMobile()) inspector.hide();
       },
       onFly3D: (lon, lat) => {
-        // Find closest building or fly directly via rough local transform
         let best = null;
         let bestD = Infinity;
         for (let i = 0; i < buildings.buildings.length; i++) {
@@ -71,7 +73,37 @@ async function main() {
           inspector.showBuilding(best.b, currentSurge);
         }
       },
+      onVerifyBuilding: (b) => evidenceMgr?.openVerifyForBuilding(b),
+      onVerifyParcel: (p, lon, lat) => evidenceMgr?.openVerifyForParcel(p, lon, lat),
+      getEvidenceForBuilding: (b) => evidenceMgr?.getRecordsForBuilding(b) || [],
+      getEvidenceForParcel: (p) => evidenceMgr?.getRecordsForParcel(p) || [],
     });
+
+    evidenceMgr = new EvidenceManager(evidence, buildings.buildings, {
+      onFlyBuilding: (b, idx) => {
+        switchMode('3d');
+        viewer3d.selectBuilding(idx);
+        viewer3d.flyTo(b.cx, b.cy, b.gz + b.h * 0.4, 520, 320);
+        inspector.showBuilding(b, currentSurge);
+      },
+      onFlyCoords: (lon, lat) => {
+        let best = null;
+        let bestD = Infinity;
+        for (let i = 0; i < buildings.buildings.length; i++) {
+          const b = buildings.buildings[i];
+          const d = Math.hypot(b.lon - lon, b.lat - lat);
+          if (d < bestD) { bestD = d; best = { b, idx: i }; }
+        }
+        switchMode('3d');
+        if (best) {
+          viewer3d.selectBuilding(best.idx);
+          viewer3d.flyTo(best.b.cx, best.b.cy, best.b.gz + best.b.h * 0.4, 640, 380);
+          inspector.showBuilding(best.b, currentSurge);
+        }
+      },
+      onLocalChanged: () => inspector.refreshIfBuildingOpen(),
+    });
+    document.getElementById('btn-evidence').addEventListener('click', () => evidenceMgr.openStudio('verified'));
 
     const isMobile = () => window.innerWidth <= 820;
     const controlPanel = document.getElementById('control-panel');
@@ -123,6 +155,11 @@ async function main() {
         inspector.showStation(st, kind);
         syncMobileFab();
       },
+      onSelectVehicle: (v) => {
+        if (isMobile()) setControlsOpen(false);
+        inspector.showVehicle(v);
+        syncMobileFab();
+      },
     });
 
     const explorer2d = new HobokenExplorer2D({
@@ -153,13 +190,18 @@ async function main() {
         inspector.showStation(st, kind);
         syncMobileFab();
       },
+      onSelectVehicle: (v) => {
+        if (isMobile()) setControlsOpen(false);
+        inspector.showVehicle(v);
+        syncMobileFab();
+      },
       onWalkTelemetry: ({ gz, yawDeg }) => {
         const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
         const card = dirs[Math.round(yawDeg / 45) % 8];
         walkHudMeta.textContent = `Ground ${gz} ft NAVD88 · ${yawDeg}° ${card}`;
       },
     });
-    window.__openHoboken = { viewer3d, explorer2d, walk3d };
+    window.__openHoboken = { viewer3d, explorer2d, walk3d, evidenceMgr };
 
     // Mode Switching (3D City & X-Ray <-> Street Walk <-> 2D Time Machine)
     const view3d = document.getElementById('view-3d');
@@ -362,6 +404,27 @@ async function main() {
       el.addEventListener('change', () => viewer3d.setLayerVisibility(key, el.checked));
     }
 
+    // Living Transit & Waterfront Simulation Controls
+    const chkLiveTransit = document.getElementById('chk-live-transit');
+    const btnTransitPause = document.getElementById('btn-transit-pause');
+    const btnTransitSpeed = document.getElementById('btn-transit-speed');
+    let transitPaused = false;
+    let transitSpeed = 1.0;
+
+    chkLiveTransit.addEventListener('change', () => viewer3d.setLiveTransit(chkLiveTransit.checked));
+    btnTransitPause.addEventListener('click', () => {
+      transitPaused = !transitPaused;
+      viewer3d.setTransitPaused(transitPaused);
+      btnTransitPause.textContent = transitPaused ? '▶ Play' : '⏸ Pause';
+      btnTransitPause.classList.toggle('active', transitPaused);
+    });
+    btnTransitSpeed.addEventListener('click', () => {
+      transitSpeed = transitSpeed === 1.0 ? 2.5 : (transitSpeed === 2.5 ? 0.5 : 1.0);
+      viewer3d.setTransitSpeed(transitSpeed);
+      btnTransitSpeed.textContent = `${transitSpeed}× Speed`;
+      btnTransitSpeed.classList.toggle('active', transitSpeed !== 1.0);
+    });
+
     document.getElementById('chk-dusk').addEventListener('change', (e) => {
       viewer3d.setDusk(e.target.checked);
       if (e.target.checked) document.getElementById('chk-lights').checked = true;
@@ -438,6 +501,9 @@ async function main() {
     btnWalkHeight.addEventListener('click', () => syncWalkElev(!chkWalkElev.checked));
     chkWalkDusk.addEventListener('change', () => syncWalkDusk(chkWalkDusk.checked));
     btnWalkDusk.addEventListener('click', () => syncWalkDusk(!chkWalkDusk.checked));
+    document.getElementById('chk-walk-transit').addEventListener('change', (e) => {
+      walk3d.setLiveTransit(e.target.checked);
+    });
     rngWalkSurge.addEventListener('input', () => applyWalkSurge(parseFloat(rngWalkSurge.value)));
     document.querySelectorAll('.chip[data-walk-surge]').forEach((c) => {
       c.addEventListener('click', () => applyWalkSurge(parseFloat(c.dataset.walkSurge)));
@@ -446,8 +512,8 @@ async function main() {
     // Bottom Landmarks / Walk Corners Bar
     rebuildBottomBar();
 
-    // Search Bar
-    const searchIndex = buildSearchIndex({ landmarks, buildings: buildings.buildings, transit });
+    // Search Bar (now covers Landmarks, Transit, Verified Evidence, ALL Buildings + Multi-Lot Addresses & Parcels!)
+    const searchIndex = buildSearchIndex({ landmarks, buildings: buildings.buildings, transit, parcels, evidence });
     const searchInput = document.getElementById('search-input');
     const searchResults = document.getElementById('search-results');
 
@@ -463,6 +529,31 @@ async function main() {
           viewer3d.selectBuilding(entry.buildingIndex);
           viewer3d.flyTo(entry.x, entry.y, entry.data.gz + entry.data.h * 0.4, 520, 320);
           inspector.showBuilding(entry.data, currentSurge);
+        } else if (entry.type === 'parcel') {
+          inspector.showParcel(entry.data, entry.lon, entry.lat);
+          // Fly to closest building near parcel centroid
+          let best = null;
+          let bestD = Infinity;
+          for (let i = 0; i < buildings.buildings.length; i++) {
+            const b = buildings.buildings[i];
+            const d = Math.hypot(b.lon - entry.lon, b.lat - entry.lat);
+            if (d < bestD) { bestD = d; best = b; }
+          }
+          if (best) viewer3d.flyTo(best.cx, best.cy, best.gz + 20, 520, 320);
+        } else if (entry.type === 'evidence') {
+          const p = entry.data.place;
+          if (p.building_id) {
+            const bIdx = buildings.buildings.findIndex((b) => b.id === p.building_id);
+            if (bIdx >= 0) {
+              const b = buildings.buildings[bIdx];
+              viewer3d.selectBuilding(bIdx);
+              viewer3d.flyTo(b.cx, b.cy, b.gz + b.h * 0.4, 540, 340);
+              inspector.showBuilding(b, currentSurge);
+              return;
+            }
+          }
+          viewer3d.flyTo(p.x, p.y, (p.gz || 10) + 20, 620, 380);
+          evidenceMgr.openStudio('verified');
         } else {
           viewer3d.flyTo(entry.x, entry.y, entry.data.z || 10, 620, 380);
           inspector.showStation(entry.data, 'TRANSIT STATION');
@@ -472,12 +563,22 @@ async function main() {
         if (entry.type === 'building') {
           walk3d.walkToBuilding(entry.data);
           inspector.showBuilding(entry.data, walk3d.surgeFt);
-        } else {
+        } else if (entry.x != null && entry.y != null) {
           walk3d.teleportTo(entry.x, entry.y, 0.2);
+        } else if (entry.type === 'parcel') {
+          let best = null;
+          let bestD = Infinity;
+          for (const b of buildings.buildings) {
+            const d = Math.hypot(b.lon - entry.lon, b.lat - entry.lat);
+            if (d < bestD) { bestD = d; best = b; }
+          }
+          if (best) walk3d.walkToBuilding(best);
+          inspector.showParcel(entry.data, entry.lon, entry.lat);
         }
       } else {
         explorer2d.flyTo(entry.lon, entry.lat, 17.2);
         if (entry.type === 'building') inspector.showBuilding(entry.data, currentSurge);
+        else if (entry.type === 'parcel') inspector.showParcel(entry.data, entry.lon, entry.lat);
       }
     }
 
@@ -571,6 +672,8 @@ async function main() {
       if (initParams.get('cutaway') === '1') syncWalkCutaway(true);
       if (initParams.get('dusk') === '1') syncWalkDusk(true);
     }
+    if (initParams.get('evidence') === '1') evidenceMgr.openStudio('verified');
+    if (initParams.get('audit') === '1') evidenceMgr.openStudio('audit');
 
     loader.hidden = true;
   } catch (err) {

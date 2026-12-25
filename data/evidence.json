@@ -1,0 +1,190 @@
+{
+  "schema_version": 1,
+  "count": 8,
+  "records": [
+    {
+      "id": "edwin-a-stevens-hall-1870",
+      "category": "historic",
+      "place": {
+        "name": "Edwin A. Stevens Hall & DeBaun Auditorium",
+        "address": "501-531 Hudson Street, Hoboken, NJ 07030",
+        "bl": "227-1",
+        "building_id": "hob-1746",
+        "lon": -74.027678,
+        "lat": 40.74239,
+        "x": 1495.1,
+        "y": -1500.0,
+        "gz": 38.5
+      },
+      "observation_date": "1870-09-20",
+      "source": "Stevens Institute of Technology Archives & City of Hoboken GIS",
+      "source_url": "https://www.stevens.edu/",
+      "detail": "Original founding building of Stevens Institute of Technology (1870), designed by Richard Upjohn in Neo-Gothic style along Hudson Street at the base of the Castle Point serpentinite bluff.",
+      "limits": "Establishes original founding date and campus location; later auditorium and interior renovations are not itemized.",
+      "measured_height_ft": null,
+      "measured_floors": null,
+      "file": "evidence/records/edwin-a-stevens-hall-1870.json"
+    },
+    {
+      "id": "h1-wet-weather-pump-station",
+      "category": "infrastructure",
+      "place": {
+        "name": "H1 Wet Weather Pump Station",
+        "address": "Observer Highway & Madison Street, Hoboken, NJ 07030",
+        "bl": "139-1.02",
+        "building_id": "hob-173",
+        "lon": -74.030711,
+        "lat": 40.735364,
+        "x": 668.4,
+        "y": -4064.1,
+        "gz": 9.5
+      },
+      "observation_date": "2011-01-01",
+      "source": "North Hudson Sewerage Authority (NHSA) & City of Hoboken Flood Resiliency GIS",
+      "source_url": "https://www.hobokennj.gov/resources/rebuild-by-design",
+      "detail": "50-million-gallon-per-day wet-weather stormwater pumping station serving southern and western Hoboken's low-lying combined sewer basin (grade ~9.5 ft NAVD88, invert below sea level).",
+      "limits": "Documents public pump location and rated capacity; real-time pump status and tide-gate telemetry are not streamed.",
+      "measured_height_ft": null,
+      "measured_floors": null,
+      "file": "evidence/records/h1-wet-weather-pump-station.json"
+    },
+    {
+      "id": "hoboken-city-hall-1883",
+      "category": "historic",
+      "place": {
+        "name": "Hoboken City Hall",
+        "address": "94 Washington Street, Hoboken, NJ 07030",
+        "bl": "199-1",
+        "building_id": "hob-168",
+        "lon": -74.031403,
+        "lat": 40.737252,
+        "x": 473.0,
+        "y": -3377.3,
+        "gz": 17.3
+      },
+      "observation_date": "1883-01-01",
+      "source": "National Register of Historic Places (NRHP #76001157) & City of Hoboken Historic Preservation",
+      "source_url": "https://www.hobokennj.gov/departments/historic-preservation",
+      "detail": "Second Empire municipal hall designed by Francis G. Himpler (1883), later expanded with twin wings in 1911. LiDAR-measured roof height is ~80 ft AGL atop a 21.5 ft NAVD88 grade on lower Washington Street.",
+      "limits": "Documents architectural history and exterior roof massing; does not establish interior floor layout or recent mechanical upgrades.",
+      "measured_height_ft": null,
+      "measured_floors": null,
+      "file": "evidence/records/hoboken-city-hall-1883.json"
+    },
+    {
+      "id": "hoboken-terminal-1907",
+      "category": "verification",
+      "place": {
+        "name": "Hoboken Terminal (Lackawanna Terminal)",
+        "address": "1 Hudson Place, Hoboken, NJ 07030",
+        "bl": "",
+        "building_id": "",
+        "lon": -74.0282,
+        "lat": 40.7354,
+        "x": 1364.2,
+        "y": -4047.2,
+        "gz": 7.0
+      },
+      "observation_date": "1907-02-25",
+      "source": "National Register of Historic Places (NRHP #73001102) & NJ Transit Historic Preservation",
+      "source_url": "",
+      "detail": "Beaux-Arts copper-clad rail and ferry terminal designed by Kenneth M. Murchison for the Delaware, Lackawanna and Western Railroad; Bush-type train shed and iconic reconstructed 225-ft clock tower (rebuilt 2007).",
+      "limits": "Dates original terminal opening and clock tower reconstruction; does not specify current track-level elevation repairs.",
+      "measured_height_ft": null,
+      "measured_floors": null,
+      "file": "evidence/records/hoboken-terminal-1907.json"
+    },
+    {
+      "id": "maxwell-place-waterfront",
+      "category": "land_use_change",
+      "place": {
+        "name": "Maxwell Place on the Hudson",
+        "address": "1025 Maxwell Lane, Hoboken, NJ 07030",
+        "bl": "244-1.02",
+        "building_id": "hob-3596",
+        "lon": -74.0258,
+        "lat": 40.751,
+        "x": 1998.5,
+        "y": 1639.4,
+        "gz": 15.7
+      },
+      "observation_date": "2025-04-01",
+      "source": "NJOGIS Historical Aerial Archive (1930, 1977, 1995, 2025 6-inch COG)",
+      "source_url": "https://njgin.nj.gov/",
+      "detail": "Site of the former Maxwell House coffee roasting plant (operated 1939\u20131992), redeveloped in the 2000s into multi-building waterfront housing and public waterfront park adjacent to the 14th Street Ferry Terminal. Compare 1977 vs. 2025 in the 2D Time Machine swipe.",
+      "limits": "Documents macro industrial-to-residential waterfront transformation; individual building certificate-of-occupancy dates differ across phases.",
+      "measured_height_ft": null,
+      "measured_floors": null,
+      "file": "evidence/records/maxwell-place-waterfront.json"
+    },
+    {
+      "id": "northwest-resiliency-park-2023",
+      "category": "verification",
+      "place": {
+        "name": "Northwest Resiliency Park",
+        "address": "1200 Madison Street, Hoboken, NJ 07030",
+        "bl": "",
+        "building_id": "",
+        "lon": -74.0365,
+        "lat": 40.7536,
+        "x": -970.8,
+        "y": 2570.7,
+        "gz": 94.6
+      },
+      "observation_date": "2023-06-09",
+      "source": "City of Hoboken Climate Action & Innovation / NJOGIS 2025 6-inch COG Orthoimagery",
+      "source_url": "",
+      "detail": "5-acre former BASF industrial site converted into New Jersey's largest resiliency park, combining 1M gallons of subsurface detention tanks and 1M gallons of green infrastructure storage in Hoboken's low-lying western basin (~4-6 ft NAVD88). Visible as open paved/industrial land in the 2012-2020 aerials and fully built in the 2025 aerial epoch.",
+      "limits": "Documents park opening and surface layout; actual storm detention volume varies by storm intensity and tide gate state.",
+      "measured_height_ft": null,
+      "measured_floors": null,
+      "file": "evidence/records/northwest-resiliency-park.json"
+    },
+    {
+      "id": "southwest-resiliency-park-2017",
+      "category": "infrastructure",
+      "place": {
+        "name": "Southwest Resiliency Park",
+        "address": "58 Jackson Street, Hoboken, NJ 07030",
+        "bl": "12-16",
+        "building_id": "hob-2920",
+        "lon": -74.0398,
+        "lat": 40.7378,
+        "x": -1854.9,
+        "y": -3190.0,
+        "gz": 5.2
+      },
+      "observation_date": "2017-09-29",
+      "source": "City of Hoboken Climate Action & Innovation / NJOGIS 2012 vs 2025 Aerials",
+      "source_url": "https://www.hobokennj.gov/resources/southwest-resiliency-park",
+      "detail": "1-acre resiliency park opened in 2017 in Hoboken's low-lying southwest flood bowl (~4 ft NAVD88), incorporating bioswales, rain gardens, porous pavers, and an underground 200,000-gallon stormwater detention system.",
+      "limits": "Documents initial 2017 park footprint and design storage; ongoing adjacent block expansion phases are tracked separately.",
+      "measured_height_ft": null,
+      "measured_floors": null,
+      "file": "evidence/records/southwest-resiliency-park-2017.json"
+    },
+    {
+      "id": "stevens-university-center-2022",
+      "category": "height_verification",
+      "place": {
+        "name": "Stevens University Center Complex",
+        "address": "1 Castle Point Terrace, Hoboken, NJ 07030",
+        "bl": "235-1",
+        "building_id": "osm-6476",
+        "lon": -74.02413,
+        "lat": 40.74503,
+        "x": 2473.0,
+        "y": -533.0,
+        "gz": 98.3
+      },
+      "observation_date": "2022-05-01",
+      "source": "Overture Maps 2026-12-16.0 / NJOGIS 2025 6-inch COG Orthoimagery",
+      "source_url": "https://overturemaps.org/",
+      "detail": "Twin residential towers (North & South Towers) and student center completed in 2022 atop Castle Point bluff, replacing former Jacobus and Hayden Halls. Upgraded from 2014 Post-Sandy LiDAR to 2026 Overture measured height (~180 ft AGL).",
+      "limits": "Reflects tower roof elevation above Castle Point grade (~95 ft NAVD88); exact parapet and mechanical penthouse heights vary across podium vs. tower wings.",
+      "measured_height_ft": 180,
+      "measured_floors": 21,
+      "file": "evidence/records/stevens-university-center-2022.json"
+    }
+  ]
+}

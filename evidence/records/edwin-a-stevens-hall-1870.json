@@ -1,0 +1,17 @@
+{
+  "id": "edwin-a-stevens-hall-1870",
+  "category": "historic",
+  "place": {
+    "name": "Edwin A. Stevens Hall & DeBaun Auditorium",
+    "address": "501-531 Hudson Street, Hoboken, NJ 07030",
+    "bl": "227-1",
+    "building_id": "hob-1746",
+    "lon": -74.027678,
+    "lat": 40.74239
+  },
+  "observation_date": "1870-09-20",
+  "source": "Stevens Institute of Technology Archives & City of Hoboken GIS",
+  "source_url": "https://www.stevens.edu/",
+  "detail": "Original founding building of Stevens Institute of Technology (1870), designed by Richard Upjohn in Neo-Gothic style along Hudson Street at the base of the Castle Point serpentinite bluff.",
+  "limits": "Establishes original founding date and campus location; later auditorium and interior renovations are not itemized."
+}

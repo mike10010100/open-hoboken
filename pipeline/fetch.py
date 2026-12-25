@@ -14,6 +14,7 @@ from config import (
     ARCGIS_LAYERS,
     HOBOKEN_BBOX_WGS84,
     NJOGIS_LIDAR_TILES_FAST,
+    OVERTURE_RELEASE,
     SOURCES_LIDAR,
     SOURCES_RAW,
     USGS_DEM_TILES,
@@ -51,17 +52,22 @@ def download_file(url: str, dest: Path, force: bool = False) -> Path:
         print(f"  [skip] {dest.name} ({dest.stat().st_size / 1e6:.1f} MB)")
         return dest
     tmp = dest.with_suffix(dest.suffix + ".part")
-    req = urllib.request.Request(url, headers=HEADERS)
-    print(f"  [get]  {dest.name} <- {url}")
-    with urllib.request.urlopen(req, timeout=180) as r, tmp.open("wb") as f:
-        total = int(r.headers.get("Content-Length") or 0)
-        done = 0
-        while True:
-            chunk = r.read(1 << 20)
-            if not chunk:
-                break
-            f.write(chunk)
-            done += len(chunk)
+    existing = tmp.stat().st_size if (tmp.exists() and not force) else 0
+    headers = dict(HEADERS)
+    if existing > 0:
+        headers["Range"] = f"bytes={existing}-"
+        print(f"  [resm] {dest.name} from {existing / 1e6:.1f} MB <- {url}")
+    else:
+        print(f"  [get]  {dest.name} <- {url}")
+    req = urllib.request.Request(url, headers=headers)
+    with urllib.request.urlopen(req, timeout=180) as r:
+        mode = "ab" if (existing > 0 and r.status == 206) else "wb"
+        with tmp.open(mode) as f:
+            while True:
+                chunk = r.read(1 << 20)
+                if not chunk:
+                    break
+                f.write(chunk)
     tmp.replace(dest)
     print(f"  [done] {dest.name} ({dest.stat().st_size / 1e6:.1f} MB)")
     return dest
@@ -179,6 +185,62 @@ def fetch_osm_supplement(force: bool = False) -> dict:
     return {"name": "osm_hoboken", "count": len(data.get("elements", [])), "sha256": sha256_file(dest)}
 
 
+def fetch_overture_buildings(force: bool = False) -> dict:
+    """Fetch Overture Maps 2026 building footprints & measured heights for Hoboken from AWS S3 GeoParquet."""
+    dest = SOURCES_RAW / "overture_buildings.json"
+    if dest.exists() and not force:
+        data = json.loads(dest.read_text(encoding="utf-8"))
+        print(f"  [skip] overture_buildings ({data.get('release')}): {len(data.get('features', []))} features")
+        return {"name": "overture_buildings", "release": data.get("release"), "count": len(data.get("features", [])), "sha256": sha256_file(dest)}
+
+    import duckdb
+
+    w, s, e, n = HOBOKEN_BBOX_WGS84
+    s3_glob = f"s3://overturemaps-us-west-2/release/{OVERTURE_RELEASE}/theme=buildings/type=building/*"
+    con = duckdb.connect()
+    con.execute("INSTALL httpfs; LOAD httpfs; INSTALL spatial; LOAD spatial;")
+    con.execute("SET s3_region='us-west-2'; SET geometry_always_xy = true;")
+    rows = con.execute(
+        f"""
+        SELECT id, names.primary AS name, height, num_floors, roof_shape, roof_material,
+               facade_material, class, sources[1].dataset AS src, ST_AsGeoJSON(geometry) AS geom_json
+        FROM read_parquet('{s3_glob}', filename=true, hive_partitioning=1)
+        WHERE bbox.xmin BETWEEN {w} AND {e}
+          AND bbox.ymin BETWEEN {s} AND {n}
+        """
+    ).fetchall()
+    feats = [
+        {
+            "type": "Feature",
+            "properties": {
+                "id": r[0],
+                "name": r[1] or "",
+                "height_m": float(r[2]) if r[2] is not None else None,
+                "num_floors": int(r[3]) if r[3] is not None else None,
+                "roof_shape": r[4] or "",
+                "roof_material": r[5] or "",
+                "facade_material": r[6] or "",
+                "class": r[7] or "",
+                "src": r[8] or "Overture",
+            },
+            "geometry": json.loads(r[9]),
+        }
+        for r in rows
+    ]
+    payload = {
+        "type": "FeatureCollection",
+        "release": OVERTURE_RELEASE,
+        "source_url": s3_glob,
+        "publisher": f"Overture Maps Foundation ({OVERTURE_RELEASE})",
+        "fetched_at": datetime.now(timezone.utc).isoformat(),
+        "features": feats,
+    }
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(json.dumps(payload), encoding="utf-8")
+    print(f"  [ok]   overture_buildings ({OVERTURE_RELEASE}): {len(feats)} features ({dest.stat().st_size / 1e6:.1f} MB)")
+    return {"name": "overture_buildings", "release": OVERTURE_RELEASE, "count": len(feats), "sha256": sha256_file(dest)}
+
+
 def main():
     parser = argparse.ArgumentParser(description="Fetch all Open Hoboken source datasets.")
     parser.add_argument("--force", action="store_true", help="Re-download existing files")
@@ -208,6 +270,12 @@ def main():
             manifest["osm"] = fetch_osm_supplement(args.force)
         except Exception as e:
             print(f"  [WARN] OSM fetch failed: {e}", file=sys.stderr)
+
+        print(f"\n=== Fetching Overture Maps {OVERTURE_RELEASE} 2026 building heights (AWS S3) ===")
+        try:
+            manifest["overture"] = fetch_overture_buildings(args.force)
+        except Exception as e:
+            print(f"  [WARN] Overture fetch failed: {e}", file=sys.stderr)
 
     print("\n=== Fetching USGS 3DEP 1m DEM (Sep 2026) ===")
     with concurrent.futures.ThreadPoolExecutor(max_workers=2) as ex:

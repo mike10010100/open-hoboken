@@ -1,0 +1,15 @@
+{
+  "id": "maxwell-place-waterfront",
+  "category": "land_use_change",
+  "place": {
+    "name": "Maxwell Place on the Hudson",
+    "address": "1025 Maxwell Lane, Hoboken, NJ 07030",
+    "lon": -74.0258,
+    "lat": 40.751
+  },
+  "observation_date": "2025-04-01",
+  "source": "NJOGIS Historical Aerial Archive (1930, 1977, 1995, 2025 6-inch COG)",
+  "source_url": "https://njgin.nj.gov/",
+  "detail": "Site of the former Maxwell House coffee roasting plant (operated 1939–1992), redeveloped in the 2000s into multi-building waterfront housing and public waterfront park adjacent to the 14th Street Ferry Terminal. Compare 1977 vs. 2025 in the 2D Time Machine swipe.",
+  "limits": "Documents macro industrial-to-residential waterfront transformation; individual building certificate-of-occupancy dates differ across phases."
+}

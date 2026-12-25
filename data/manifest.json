@@ -1,6 +1,6 @@
 {
   "project": "Open Hoboken",
-  "built_at": "2026-12-25T21:20:20.089500+00:00",
+  "built_at": "2026-12-25T23:07:06.317780+00:00",
   "crs": "EPSG:3424",
   "vertical_datum": "NAVD88 (US survey feet)",
   "origin_epsg3424": [
@@ -8,26 +8,28 @@
     697200.0
   ],
   "counts": {
-    "buildings": 4343,
+    "buildings": 4348,
     "building_provenance": {
-      "h_src:lidar_2014_ql2": 4307,
+      "h_src:lidar_2014_ql2": 4023,
       "fp_src:hoboken_gis": 4190,
-      "rf:flat": 3221,
-      "rf:pitched": 871,
-      "h_src:estimated_default": 19,
+      "rf:flat": 3223,
+      "rf:pitched": 874,
+      "h_src:overture_2026": 312,
       "rf:stepped": 251,
-      "h_src:units_inferred": 9,
-      "h_src:osm_height": 8,
-      "fp_src:osm_supplement": 153
+      "h_src:estimated_default": 11,
+      "h_src:units_inferred": 2,
+      "fp_src:osm_supplement": 153,
+      "fp_src:overture_2026": 5
     },
     "sewer_segments": 1671,
     "catch_basins": 742,
     "outfalls": 55,
-    "pump_stations": 7,
+    "pump_stations": 5,
     "stormwater_tanks": 64,
     "hblr_stations": 4,
     "bus_stops": 152,
-    "citibike_stations": 29
+    "citibike_stations": 29,
+    "evidence_records": 8
   },
   "sources": [
     {
@@ -36,19 +38,23 @@
     },
     {
       "name": "NJOGIS / NJGIN Statewide Framework",
-      "role": "MOD-IV parcels composite (PCL_MUN=0905), road centerlines, 1930\u20132020 WMS aerial archive, 2025 6-inch 4-band COG orthoimagery (s3://njogis-imagery/2025/cog/)"
+      "role": "MOD-IV parcels composite (PCL_MUN=0905, full condo lot union), road centerlines, 1930\u20132020 WMS aerial archive, 2025 6-inch 4-band COG orthoimagery (s3://njogis-imagery/2025/cog/)"
     },
     {
-      "name": "USGS 3DEP NJ_NE6County_B23 (published Sep 2026)",
-      "role": "1m bare-earth DEM + 6 high-density LAZ LiDAR point clouds for 3D terrain, roof heights, roof forms, and newly constructed building detection"
+      "name": "USGS 3DEP NJ_NE6County_B23 (Sep 2026) & NJOGIS QL2 LiDAR",
+      "role": "Sep 2026 1m bare-earth DEM for terrain & flood modeling; NJOGIS Post-Sandy QL2 classified LiDAR for baseline 3D roofs + roof forms (optional --lidar-2026 flag for full 2026 LAZ)"
+    },
+    {
+      "name": "Overture Maps Foundation (2026-12-16.0)",
+      "role": "2026 global building footprints & measured heights/floor counts upgrading post-2014 towers, vertical overbuilds & missing footprints"
     },
     {
       "name": "NJ Transit GIS & Hudson County",
       "role": "HBLR light rail, NJT commuter rail, PATH lines/stations, NJT bus routes/stops, Hoboken Hop"
     },
     {
-      "name": "OpenStreetMap Contributors (ODbL)",
-      "role": "Supplemental storefront/amenity POIs, landmark names, and fallback building heights"
+      "name": "OpenStreetMap Contributors (ODbL) & Community Evidence",
+      "role": "Ground-floor storefront/amenity POIs, landmark names, and curated community verification records in evidence/records/"
     }
   ],
   "files": {
@@ -61,8 +67,12 @@
       "sha256": "38cbd4ee42583d4f3e5f8217b5b3c4ae02addd2001ef265b52dfd2eb39ba8e07"
     },
     "buildings.json": {
-      "bytes": 1631965,
-      "sha256": "d5c3d8cd67823d31af109a49364752699e2bc5e2305344280f20a4c86c181eb3"
+      "bytes": 1739716,
+      "sha256": "fa52c096b91f4d1ba165d272b94686de32cbca2e3beb774bd766c47c1882ac91"
+    },
+    "evidence.json": {
+      "bytes": 8946,
+      "sha256": "4e49f34ea1cd1faa96f886ca84efc8f9576e3be63b4b188a4d6a346bbf927f16"
     },
     "landmarks.json": {
       "bytes": 2707,
@@ -73,24 +83,24 @@
       "sha256": "8dd803700aacf4022f6ee71629e6556cbc91af0cac376eff91825c22652b1682"
     },
     "parcels.geojson": {
-      "bytes": 2362544,
-      "sha256": "04147595884c8a100253f9aca14f5df2cc110727729720a1abc68d91d852942d"
+      "bytes": 2347177,
+      "sha256": "fbd73175f4d94b9ad8e9ec451f6c7534611e473293ce88a699ec21ad482a12a2"
     },
     "streets.json": {
       "bytes": 82059,
       "sha256": "00958ea29a176340b22eccb08a548406b930b107ed5dc8a1fc6ae981e6fb1bd2"
     },
     "subsurface.json": {
-      "bytes": 903171,
-      "sha256": "cbe6cde8f65135f771ed8ff40ba7454984f7f677701b9f4ea27a4df41e7561c4"
+      "bytes": 902906,
+      "sha256": "51a2ddfb91cb43e250acbd7a67638dca94e019a517cb43f323bf0f078f18824e"
     },
     "terrain.json": {
       "bytes": 297237,
       "sha256": "b72c8d69b10023d33dc61befa8df167c15220152353bd8181f524baef474f18a"
     },
     "transit.json": {
-      "bytes": 92158,
-      "sha256": "ac30627a838deba83d248aeeeb9669ba5c01ee07e84c9bd38e5232e8ce718368"
+      "bytes": 99103,
+      "sha256": "5e4dd258b94347498bb541cfc6193336f558b6e60829c3ff4fc4203ca38a0a2c"
     },
     "trees.json": {
       "bytes": 274553,

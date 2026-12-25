@@ -1,0 +1,17 @@
+{
+  "id": "stevens-university-center-2022",
+  "category": "height_verification",
+  "place": {
+    "name": "Stevens University Center Complex",
+    "address": "1 Castle Point Terrace, Hoboken, NJ 07030",
+    "lon": -74.02413,
+    "lat": 40.74503
+  },
+  "observation_date": "2022-05-01",
+  "source": "Overture Maps 2026-12-16.0 / NJOGIS 2025 6-inch COG Orthoimagery",
+  "source_url": "https://overturemaps.org/",
+  "detail": "Twin residential towers (North & South Towers) and student center completed in 2022 atop Castle Point bluff, replacing former Jacobus and Hayden Halls. Upgraded from 2014 Post-Sandy LiDAR to 2026 Overture measured height (~180 ft AGL).",
+  "measured_height_ft": 180,
+  "measured_floors": 21,
+  "limits": "Reflects tower roof elevation above Castle Point grade (~95 ft NAVD88); exact parapet and mechanical penthouse heights vary across podium vs. tower wings."
+}

@@ -1,0 +1,17 @@
+{
+  "id": "hoboken-city-hall-1883",
+  "category": "historic",
+  "place": {
+    "name": "Hoboken City Hall",
+    "address": "94 Washington Street, Hoboken, NJ 07030",
+    "bl": "199-1",
+    "building_id": "hob-168",
+    "lon": -74.031403,
+    "lat": 40.737252
+  },
+  "observation_date": "1883-01-01",
+  "source": "National Register of Historic Places (NRHP #76001157) & City of Hoboken Historic Preservation",
+  "source_url": "https://www.hobokennj.gov/departments/historic-preservation",
+  "detail": "Second Empire municipal hall designed by Francis G. Himpler (1883), later expanded with twin wings in 1911. LiDAR-measured roof height is ~80 ft AGL atop a 21.5 ft NAVD88 grade on lower Washington Street.",
+  "limits": "Documents architectural history and exterior roof massing; does not establish interior floor layout or recent mechanical upgrades."
+}

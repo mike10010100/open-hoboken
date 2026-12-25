@@ -5,7 +5,11 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCES_RAW = ROOT / "sources" / "raw"
 SOURCES_LIDAR = ROOT / "sources" / "lidar"
 SOURCES_AERIAL = ROOT / "sources" / "aerial"
+EVIDENCE_RECORDS = ROOT / "evidence" / "records"
 DATA_DIR = ROOT / "data"
+
+# Overture Maps global buildings release on AWS S3 (open public GeoParquet)
+OVERTURE_RELEASE = "2026-12-16.0"
 
 # Coordinate Reference System:
 # EPSG:3424 = NAD83 / New Jersey (ftUS) — standard NJOGIS / NJGIN State Plane feet

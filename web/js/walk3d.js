@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { AWNING_COLORS, buildFacadeLibrary, createStorefrontSignTexture, pickFacadeKey } from './facades.js';
+import { TransitSimulator } from './transitSim.js';
 
 /**
  * Open Hoboken Phase 2: Walkable Street-Level 3D Viewer (`HobokenWalk3D`)
@@ -106,6 +107,9 @@ export class HobokenWalk3D {
     this._buildSkylineBackdrop();
     this._buildWaterPlane();
     this._buildFlowParticles();
+    this.transitSim = new TransitSimulator(this.data.transit, { scale: 1.0, dusk: this.duskMode, isStreetWalk: true });
+    this.transitSim.setXRay(this.sewerCutaway);
+    this.scene.add(this.transitSim.root);
     this._bindControls();
 
     // Place walker at Washington & 2nd St
@@ -642,6 +646,13 @@ export class HobokenWalk3D {
     if (this.bikeMat) this.bikeMat.opacity = this.sewerCutaway ? 0.14 : 0.72;
     if (this.sewerCutawayGroup) this.sewerCutawayGroup.visible = this.sewerCutaway;
     if (this.flowGroup) this.flowGroup.visible = this.sewerCutaway;
+    if (this.transitSim) this.transitSim.setXRay(this.sewerCutaway);
+  }
+
+  setLiveTransit(enabled) {
+    if (!this.transitSim) return;
+    this.transitSim.setEnabled(enabled);
+    this.requestRender(3);
   }
 
   setSewerCutaway(enabled) {
@@ -821,6 +832,13 @@ export class HobokenWalk3D {
       -((clientY - rect.top) / rect.height) * 2 + 1
     );
     this.raycaster.setFromCamera(ndc, this.camera);
+    if (this.transitSim) {
+      const vHits = this.raycaster.intersectObjects(this.transitSim.getPickables(), false);
+      if (vHits.length) {
+        this.callbacks.onSelectVehicle?.(vHits[0].object.userData.vehicle);
+        return;
+      }
+    }
     const vis = this.pickables.filter((o) => o.visible && o.parent?.visible !== false);
     const hits = this.raycaster.intersectObjects(vis, false);
     if (!hits.length) return;
@@ -889,7 +907,7 @@ export class HobokenWalk3D {
       this._syncCamera();
     }
 
-    // Animate subterranean sewer flow beads when Cutaway is open
+    // Animate subterranean sewer flow beads & living Hoboken transit vehicles
     const animatingFlow = this.sewerCutaway && this.flowParticles.length > 0;
     if (animatingFlow) {
       for (const fp of this.flowParticles) {
@@ -897,11 +915,15 @@ export class HobokenWalk3D {
         fp.mesh.position.lerpVectors(fp.a, fp.b, fp.t);
       }
     }
+    const animatingTransit = Boolean(this.transitSim && this.transitSim.isAnimating());
+    if (animatingTransit) {
+      this.transitSim.update(dt, this.surgeFt);
+    }
 
     this.renderer.render(this.scene, this.camera);
 
     if (this.settleFrames > 0) this.settleFrames--;
-    if (moving || animatingFlow || this.settleFrames > 0) {
+    if (moving || animatingFlow || animatingTransit || this.settleFrames > 0) {
       this.rafId = requestAnimationFrame(() => this._loop());
     }
   }

@@ -12,6 +12,7 @@ dependencies = [
     "rasterio>=1.4",
     "pillow>=10.0",
     "scipy>=1.13",
+    "duckdb>=1.2",
 ]
 
 [tool.uv]
