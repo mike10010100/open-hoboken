@@ -238,6 +238,48 @@ ARCGIS_LAYERS = {
         "publisher": "NJ Transit GIS",
         "license": "Public transit agency GIS",
     },
+    "daylighting_2023": {
+        "url": "https://services8.arcgis.com/LDmC4ZVHdfKcEzxl/arcgis/rest/services/Daylighting_Plan_2023_Map_Data/FeatureServer/0",
+        "where": "1=1",
+        "publisher": "City of Hoboken Vision Zero / Transportation",
+        "license": "Public municipal GIS service",
+    },
+    "parking_zones_2023": {
+        "url": "https://services8.arcgis.com/LDmC4ZVHdfKcEzxl/arcgis/rest/services/Activated_Mobile_Payment_Zones_2023/FeatureServer/0",
+        "where": "1=1",
+        "publisher": "City of Hoboken Parking Utility (ParkMobile)",
+        "license": "Public municipal GIS service",
+    },
+    "parking_facilities": {
+        "url": "https://services8.arcgis.com/LDmC4ZVHdfKcEzxl/arcgis/rest/services/Hoboken_Municipal_Parking_Facilities/FeatureServer/0",
+        "where": "1=1",
+        "publisher": "City of Hoboken Parking Utility",
+        "license": "Public municipal GIS service",
+    },
+    "ev_chargers": {
+        "url": "https://services8.arcgis.com/LDmC4ZVHdfKcEzxl/arcgis/rest/services/City_owned_EV_Charging_Stations/FeatureServer/0",
+        "where": "1=1",
+        "publisher": "City of Hoboken Climate Action",
+        "license": "Public municipal GIS service",
+    },
+    "water_upgrades_ph1": {
+        "url": "https://services8.arcgis.com/LDmC4ZVHdfKcEzxl/arcgis/rest/services/Water_Infrastructure_Upgrades_Ph_1/FeatureServer/0",
+        "where": "1=1",
+        "publisher": "City of Hoboken Water Infrastructure",
+        "license": "Public municipal GIS service",
+    },
+    "water_upgrades_ph2": {
+        "url": "https://services8.arcgis.com/LDmC4ZVHdfKcEzxl/arcgis/rest/services/Water_Infrastructure_Upgrades_Ph_2/FeatureServer/0",
+        "where": "1=1",
+        "publisher": "City of Hoboken Water Infrastructure",
+        "license": "Public municipal GIS service",
+    },
+    "water_renewal": {
+        "url": "https://services8.arcgis.com/LDmC4ZVHdfKcEzxl/arcgis/rest/services/Water_System_Renewal__Phase_2/FeatureServer/0",
+        "where": "1=1",
+        "publisher": "City of Hoboken Water Infrastructure",
+        "license": "Public municipal GIS service",
+    },
 }
 
 # Hoboken Web Maps with embedded public NHSA sewer/inlet/outfall/pump/flood FeatureCollections

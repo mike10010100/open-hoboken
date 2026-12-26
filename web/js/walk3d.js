@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { AWNING_COLORS, buildFacadeLibrary, createStorefrontSignTexture, pickFacadeKey } from './facades.js';
 import { TransitSimulator } from './transitSim.js';
+import { computeHobokenSky, createSkyRig } from './skyClock.js';
 
 /**
  * Open Hoboken Phase 2: Walkable Street-Level 3D Viewer (`HobokenWalk3D`)
@@ -47,6 +48,8 @@ export class HobokenWalk3D {
     this.initialized = false;
     this.active = false;
     this.duskMode = false;
+    this.skyDate = '2026-06-21';
+    this.skyHour = 14.5;
     this.sewerCutaway = false;
     this.surgeFt = 0;
     this.eyeHeight = 5.8; // Human eye level (ft); toggles to 28 ft elevated balcony/drone view
@@ -99,6 +102,9 @@ export class HobokenWalk3D {
     this.fillLight.position.set(-1400, 900, -1200);
     this.scene.add(this.fillLight);
 
+    this.skyRig = createSkyRig(5600);
+    this.scene.add(this.skyRig.group);
+
     this.facades = buildFacadeLibrary(false);
     this.detailGroup = new THREE.Group();
     this.scene.add(this.detailGroup);
@@ -114,6 +120,7 @@ export class HobokenWalk3D {
 
     // Place walker at Washington & 2nd St
     this.teleportTo(this.posX, this.posY, this.yaw);
+    this.setSkyTime(this.skyDate, this.skyHour);
     window.addEventListener('resize', () => this.resize());
   }
 
@@ -674,6 +681,44 @@ export class HobokenWalk3D {
     this.waterMesh.position.y = Math.max(0.3, ft);
     this.waterMat.opacity = ft > 0 ? 0.62 : 0.45;
     this.requestRender(2);
+  }
+
+  setSkyTime(dateStr, hourLocal) {
+    this.skyDate = dateStr;
+    this.skyHour = hourLocal;
+    const sky = computeHobokenSky(dateStr, hourLocal);
+    this.currentSky = sky;
+    if (!this.initialized) return sky;
+
+    const wantDusk = sky.sunAltDeg < 5;
+    if (wantDusk !== this.duskMode) {
+      this.duskMode = wantDusk;
+      this.facades = buildFacadeLibrary(wantDusk);
+      this._rebuildNeighborhood(this.posX, this.posY);
+    }
+    this.scene.background.set(sky.skyHex);
+    this.scene.fog.color.set(sky.skyHex);
+    this.hemiLight.color.set(sky.hemiSky);
+    this.hemiLight.groundColor.set(sky.hemiGround);
+    this.hemiLight.intensity = sky.hemiIntensity;
+    this.sunLight.color.set(sky.sunColor);
+    this.sunLight.intensity = sky.sunIntensity;
+    const ld = sky.sunAltDeg > 2 ? sky.sunDir : sky.moonDir;
+    this.sunLight.position.set(this.posX + ld.x * 2600, Math.max(250, ld.y * 2600), -this.posY + ld.z * 2600);
+    if (this.skyRig) this.skyRig.update(sky, this.posX, -this.posY);
+    this.requestRender(3);
+    return sky;
+  }
+
+  walkToTree(t) {
+    // Stand 32 ft back on the street/sidewalk facing the tree!
+    this.teleportTo(t.x - 28, t.y - 22, Math.atan2(28, 22));
+  }
+
+  captureFrameDataURL() {
+    if (!this.initialized) return null;
+    this.renderer.render(this.scene, this.camera);
+    return this.renderer.domElement.toDataURL('image/png');
   }
 
   setDusk(enabled) {

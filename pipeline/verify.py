@@ -22,6 +22,7 @@ def main() -> int:
         "transit.json",
         "landmarks.json",
         "evidence.json",
+        "civic.json",
     ]
     for name in required:
         p = DATA_DIR / name
@@ -78,6 +79,14 @@ def main() -> int:
     if len(ev_records) < 5:
         errors.append(f"Expected >= 5 curated evidence records, got {len(ev_records)}")
 
+    civic = json.loads((DATA_DIR / "civic.json").read_text())
+    if len(civic.get("daylighting", [])) < 150:
+        errors.append("Missing Vision Zero daylighting corners in civic.json")
+    if len(civic.get("parking_zones", [])) < 400:
+        errors.append("Missing ParkMobile metered zones in civic.json")
+    if len(sub.get("water_mains", [])) < 20:
+        errors.append("Missing water main upgrade corridors in subsurface.json")
+
     parcels = json.loads((DATA_DIR / "parcels.geojson").read_text())
     # Verify NO personal PII fields leaked into parcels.geojson
     banned_keys = {"OWNER_NAME", "owner_name", "ManagerFirstName", "ManagerEmailAddress", "ManagerPhoneNumber", "AgentEmailAddress"}
@@ -90,6 +99,7 @@ def main() -> int:
     print(f"Buildings : {len(items):,} total ({lidar_measured:,} LiDAR, {overture_2026:,} Overture 2026, {date_conflicts:,} remaining checks, {roof_rgb:,} w/ 2025 roof RGB)")
     print(f"Parcels   : {len(parcels.get('features', [])):,} deduplicated base lots (full condo union)")
     print(f"Evidence  : {len(ev_records):,} community-verified records compiled")
+    print(f"Civic     : {len(civic.get('daylighting', []))} Vision Zero corners, {len(civic.get('parking_zones', []))} ParkMobile zones, {len(sub.get('water_mains', []))} water main upgrades")
     print(f"Subsurface: {len(sewers):,} NHSA sewer pipes, {len(inlets):,} inlets, {len(sub.get('outfalls', [])):,} outfalls, {len(sub.get('pumps', [])):,} pump stations")
     print(f"Trees     : {len(trees):,} street trees | Lights: {len(json.loads((DATA_DIR / 'lights.json').read_text()).get('lights', [])):,}")
     print(

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MapControls } from '../vendor/MapControls.js';
 import { TransitSimulator } from './transitSim.js';
+import { computeHobokenSky, createSkyRig } from './skyClock.js';
 
 /**
  * Open Hoboken 3D City, Subterranean Sewer X-Ray & Storm-Surge Viewer (Three.js WebGL2).
@@ -90,6 +91,11 @@ export class HobokenViewer3D {
     this.groundOpacity = 1.0;
     this.surgeFt = 0.0;
     this.duskMode = false;
+    this.skyDate = '2026-06-21';
+    this.skyHour = 14.5;
+    this.shadowsEnabled = true;
+    this.shadowStudy = null;
+    this.rideVehicleId = null;
     this.verticalScale = 1.0;
     this.selectedBuildingIdx = -1;
     this.animTarget = null;
@@ -112,9 +118,11 @@ export class HobokenViewer3D {
     this._buildStreetlights();
     this._buildSubsurface();
     this._buildTransit();
+    this._buildCivicOverlays();
     this._setupInteraction();
 
     this.setStyle('aerial');
+    this.setSkyTime(this.skyDate, this.skyHour);
     this.flyToLandmark(this.data.landmarks[0], true);
     this.requestRender(6);
   }
@@ -134,6 +142,8 @@ export class HobokenViewer3D {
     const isCoarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isCoarse ? 1.75 : 2));
     this.renderer.setSize(w, h);
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
     this.container.appendChild(this.renderer.domElement);
@@ -196,11 +206,26 @@ export class HobokenViewer3D {
 
     this.sunLight = new THREE.DirectionalLight('#fff8eb', 1.45);
     this.sunLight.position.set(3200, 4800, 2400);
+    this.sunLight.castShadow = true;
+    this.sunLight.shadow.mapSize.set(1024, 1024);
+    this.sunLight.shadow.camera.near = 200;
+    this.sunLight.shadow.camera.far = 12000;
+    const sExt = 1750;
+    this.sunLight.shadow.camera.left = -sExt;
+    this.sunLight.shadow.camera.right = sExt;
+    this.sunLight.shadow.camera.top = sExt;
+    this.sunLight.shadow.camera.bottom = -sExt;
+    this.sunLight.shadow.bias = -0.0008;
     this.scene.add(this.sunLight);
+    this.scene.add(this.sunLight.target);
 
     this.fillLight = new THREE.DirectionalLight('#93c5fd', 0.45);
     this.fillLight.position.set(-2800, 1800, -2400);
     this.scene.add(this.fillLight);
+
+    // Astronomical Sun, phased Moon & star field dome
+    this.skyRig = createSkyRig(9600);
+    this.scene.add(this.skyRig.group);
   }
 
   _buildTerrain() {
@@ -262,6 +287,7 @@ export class HobokenViewer3D {
     });
 
     this.terrainMesh = new THREE.Mesh(geo, this.terrainMat);
+    this.terrainMesh.receiveShadow = true;
     const centerX = (t.min_x + t.max_x) * 0.5;
     const centerZ = -(t.min_y + t.max_y) * 0.5;
     this.terrainMesh.position.set(centerX, 0, centerZ);
@@ -444,6 +470,8 @@ export class HobokenViewer3D {
       side: THREE.DoubleSide,
     });
     this.wallsMesh = new THREE.Mesh(wallGeo, this.wallMat);
+    this.wallsMesh.castShadow = true;
+    this.wallsMesh.receiveShadow = true;
     this.wallsMesh.userData = { kind: 'building', triMap: new Int32Array(wallTriToBldg) };
     this.wallRanges = wallRanges;
     this.worldGroup.add(this.wallsMesh);
@@ -462,13 +490,17 @@ export class HobokenViewer3D {
       side: THREE.DoubleSide,
     });
     this.roofsMesh = new THREE.Mesh(roofGeo, this.roofMat);
+    this.roofsMesh.castShadow = true;
+    this.roofsMesh.receiveShadow = true;
     this.roofsMesh.userData = { kind: 'building', triMap: new Int32Array(roofTriToBldg) };
     this.roofRanges = roofRanges;
     this.worldGroup.add(this.roofsMesh);
 
-    // Selection highlight group
+    // Selection highlight, Hypothetical Shadow Study & Tree Beacon groups
     this.selectionGroup = new THREE.Group();
-    this.worldGroup.add(this.selectionGroup);
+    this.shadowStudyGroup = new THREE.Group();
+    this.beaconGroup = new THREE.Group();
+    this.worldGroup.add(this.selectionGroup, this.shadowStudyGroup, this.beaconGroup);
   }
 
   _buildStreetsAndLabels() {
@@ -736,6 +768,20 @@ export class HobokenViewer3D {
     }
     this.tanksGroup.visible = false;
     this.worldGroup.add(this.tanksGroup);
+
+    // 5. Phase 4 Water Main Renewal Corridors (24 bright cobalt tubes at -5.5 ft below grade!)
+    this.waterMainsGroup = new THREE.Group();
+    const wmMat = new THREE.MeshStandardMaterial({ color: '#0ea5e9', emissive: '#0284c7', emissiveIntensity: 0.85, roughness: 0.3 });
+    for (const wm of sub.water_mains || []) {
+      const pts3 = (wm.pts || []).map((p) => new THREE.Vector3(p[0], p[2], -p[1]));
+      if (pts3.length < 2) continue;
+      const tGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts3), Math.max(8, pts3.length * 3), 2.8, 6, false);
+      const mesh = new THREE.Mesh(tGeo, wmMat);
+      mesh.renderOrder = 7;
+      this.waterMainsGroup.add(mesh);
+    }
+    this.waterMainsGroup.visible = false;
+    this.worldGroup.add(this.waterMainsGroup);
   }
 
   _buildTransit() {
@@ -834,6 +880,7 @@ export class HobokenViewer3D {
       '#22c55e',
       2.5
     );
+    this.citiBikeMeshes = new Map();
     for (const cb of tr.citibike || []) {
       const geo = new THREE.ConeGeometry(7, 22, 6);
       const mat = new THREE.MeshStandardMaterial({ color: '#22c55e', emissive: '#16a34a', emissiveIntensity: 0.5 });
@@ -843,6 +890,7 @@ export class HobokenViewer3D {
       m.userData = { kind: 'station', station: cb, stationKind: 'CITI BIKE DOCK' };
       this.bikesGroup.add(m);
       this.pickableStations.push(m);
+      this.citiBikeMeshes.set(cb.name, m);
     }
     this.bikesGroup.visible = false;
     this.worldGroup.add(this.bikesGroup);
@@ -850,6 +898,197 @@ export class HobokenViewer3D {
     // Phase 3: Living Transit & Waterfront Simulation (HBLR, underground PATH, NJT Rail, Bus 126, Hop & Ferries!)
     this.transitSim = new TransitSimulator(tr, { scale: 1.35, dusk: false, isStreetWalk: false });
     this.worldGroup.add(this.transitSim.root);
+  }
+
+  _buildCivicOverlays() {
+    const civic = this.data.civic;
+    this.parkingGroup = new THREE.Group();
+    if (civic) {
+      // 1. ParkMobile 468 Metered Curb Segments (warm amber curb ribbons)
+      const pmPos = [];
+      for (const z of civic.parking_zones || []) {
+        const pts = z.pts || [];
+        for (let i = 0; i < pts.length - 1; i++) {
+          pmPos.push(pts[i][0], pts[i][2] + 1.5, -pts[i][1], pts[i + 1][0], pts[i + 1][2] + 1.5, -pts[i + 1][1]);
+        }
+      }
+      if (pmPos.length) {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pmPos, 3));
+        this.parkingGroup.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#f59e0b' })));
+      }
+      // 2. Vision Zero 176 Daylighted Corners (emerald bollards)
+      const dl = civic.daylighting || [];
+      if (dl.length) {
+        const dGeo = new THREE.CylinderGeometry(3.2, 4.2, 16, 6);
+        const dMat = new THREE.MeshStandardMaterial({ color: '#10b981', emissive: '#059669', emissiveIntensity: 0.65 });
+        const dMesh = new THREE.InstancedMesh(dGeo, dMat, dl.length);
+        const dummy = new THREE.Object3D();
+        dl.forEach((p, i) => {
+          dummy.position.set(p.x, p.gz + 8, -p.y);
+          dummy.updateMatrix();
+          dMesh.setMatrixAt(i, dummy.matrix);
+        });
+        dMesh.instanceMatrix.needsUpdate = true;
+        this.parkingGroup.add(dMesh);
+      }
+      // 3. City EV Chargers (electric sky beacons)
+      for (const ev of civic.ev_chargers || []) {
+        const m = new THREE.Mesh(
+          new THREE.OctahedronGeometry(11, 0),
+          new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0284c7', emissiveIntensity: 0.75 })
+        );
+        m.position.set(ev.x, ev.gz + 24, -ev.y);
+        this.parkingGroup.add(m);
+      }
+    }
+    this.parkingGroup.visible = false;
+    this.worldGroup.add(this.parkingGroup);
+  }
+
+  updateCitiBikeLive(liveMap) {
+    if (!this.citiBikeMeshes || !liveMap) return;
+    for (const [name, live] of liveMap.entries()) {
+      const m = this.citiBikeMeshes.get(name);
+      if (!m) continue;
+      const hex = live.bikes === 0 ? '#ef4444' : (live.bikes <= 3 ? '#f59e0b' : '#22c55e');
+      m.material.color.set(hex);
+      m.material.emissive.set(hex);
+    }
+    this.requestRender(2);
+  }
+
+  setSkyTime(dateStr, hourLocal) {
+    this.skyDate = dateStr;
+    this.skyHour = hourLocal;
+    this.currentSky = computeHobokenSky(dateStr, hourLocal);
+    this._updateAtmosphere();
+    this.requestRender(3);
+    return this.currentSky;
+  }
+
+  setShadows(enabled) {
+    this.shadowsEnabled = enabled;
+    this.sunLight.castShadow = enabled;
+    this.requestRender(2);
+  }
+
+  startShadowStudy(b, hypHeightFt) {
+    this.shadowStudy = { b, hypHeightFt: Math.max(10, hypHeightFt) };
+    if (!this.shadowsEnabled) this.setShadows(true);
+    this._rebuildShadowStudyMesh();
+  }
+
+  updateShadowStudyHeight(hypHeightFt) {
+    if (!this.shadowStudy) return;
+    this.shadowStudy.hypHeightFt = Math.max(10, hypHeightFt);
+    this._rebuildShadowStudyMesh();
+  }
+
+  clearShadowStudy() {
+    this.shadowStudy = null;
+    this.shadowStudyGroup.clear();
+    this.requestRender(2);
+  }
+
+  _rebuildShadowStudyMesh() {
+    this.shadowStudyGroup.clear();
+    if (!this.shadowStudy) return;
+    const { b, hypHeightFt } = this.shadowStudy;
+    const ring = b.r;
+    if (!ring || ring.length < 6) return;
+    const shape = new THREE.Shape();
+    shape.moveTo(ring[0], ring[1]);
+    for (let i = 2; i < ring.length; i += 2) shape.lineTo(ring[i], ring[i + 1]);
+    shape.closePath();
+
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: hypHeightFt, bevelEnabled: false });
+    geo.rotateX(-Math.PI / 2);
+    const mat = new THREE.MeshStandardMaterial({
+      color: '#f59e0b',
+      emissive: '#d97706',
+      emissiveIntensity: 0.25,
+      transparent: true,
+      opacity: 0.62,
+      roughness: 0.5,
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(0, b.gz, 0);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    const edges = new THREE.LineSegments(
+      new THREE.EdgesGeometry(geo),
+      new THREE.LineBasicMaterial({ color: '#fde047' })
+    );
+    edges.position.copy(mesh.position);
+    this.shadowStudyGroup.add(mesh, edges);
+    this.requestRender(3);
+  }
+
+  highlightTree(t) {
+    this.beaconGroup.clear();
+    if (!t) return;
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(14, 2.2, 8, 24),
+      new THREE.MeshBasicMaterial({ color: '#4ade80' })
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.set(t.x, t.gz + 2.5, -t.y);
+    const beam = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.5, 1.5, 95, 8),
+      new THREE.MeshBasicMaterial({ color: '#4ade80', transparent: true, opacity: 0.65 })
+    );
+    beam.position.set(t.x, t.gz + 48, -t.y);
+    this.beaconGroup.add(ring, beam);
+    this.flyTo(t.x, t.y, t.gz + 15, 340, 220);
+  }
+
+  _applyRidePose(pose, alpha = 0.16) {
+    const isFerry = pose.layer === 'ferries';
+    const back = isFerry ? 210 : 145;
+    const up = isFerry ? 75 : (pose.layer === 'path' ? 42 : 52);
+    const worldY = pose.pos.y * this.verticalScale;
+    const desiredCam = new THREE.Vector3(
+      pose.pos.x - pose.dir.x * back,
+      worldY + up,
+      pose.pos.z - pose.dir.z * back
+    );
+    const desiredTarget = new THREE.Vector3(
+      pose.pos.x + pose.dir.x * 160,
+      worldY + 12,
+      pose.pos.z + pose.dir.z * 160
+    );
+    if (alpha >= 1) {
+      this.camera.position.copy(desiredCam);
+      this.controls.target.copy(desiredTarget);
+    } else {
+      this.camera.position.lerp(desiredCam, alpha);
+      this.controls.target.lerp(desiredTarget, Math.min(1, alpha * 1.25));
+    }
+  }
+
+  startRide(vehicleId) {
+    if (!this.transitSim) return null;
+    const pose = this.transitSim.getVehiclePose(vehicleId);
+    if (!pose) return null;
+    this.rideVehicleId = vehicleId;
+    this.transitSim.setEnabled(true);
+    this.transitSim.setPaused(false);
+    this.animTarget = null;
+    this._applyRidePose(pose, 1.0);
+    this.controls.update();
+    this.requestRender(20);
+    return pose.info;
+  }
+
+  stopRide() {
+    this.rideVehicleId = null;
+    this.requestRender(4);
+  }
+
+  captureFrameDataURL() {
+    this.renderer.render(this.scene, this.camera);
+    return this.renderer.domElement.toDataURL('image/png');
   }
 
   setLiveTransit(enabled) {
@@ -983,6 +1222,7 @@ export class HobokenViewer3D {
       this.sewersGroup.visible = true;
       this.inletsGroup.visible = true;
       this.pathGroup.visible = true;
+      if (this.waterMainsGroup) this.waterMainsGroup.visible = true;
     }
     if (this.transitSim) this.transitSim.setXRay(enabled);
     this._updateAtmosphere();
@@ -1028,15 +1268,34 @@ export class HobokenViewer3D {
   }
 
   _updateAtmosphere() {
-    const dark = this.duskMode || this.xrayEnabled;
-    const bgHex = this.xrayEnabled ? '#070d1c' : (this.duskMode ? '#0f172a' : '#c8dff5');
+    const sky = this.currentSky || computeHobokenSky(this.skyDate, this.skyHour);
+    const dark = this.duskMode || this.xrayEnabled || sky.isNight;
+    const bgHex = this.xrayEnabled ? '#070d1c' : (this.duskMode ? '#0f172a' : sky.skyHex);
     this.scene.background.set(bgHex);
     this.scene.fog.color.set(bgHex);
-    this.scene.fog.density = dark ? 0.000032 : 0.000048;
+    this.scene.fog.density = dark ? 0.000032 : 0.000046;
 
-    this.hemiLight.intensity = dark ? 0.55 : 0.95;
-    this.sunLight.intensity = dark ? 0.65 : 1.45;
-    this.sunLight.color.set(this.duskMode ? '#fb923c' : '#fff8eb');
+    this.hemiLight.color.set(this.xrayEnabled ? '#60a5fa' : sky.hemiSky);
+    this.hemiLight.groundColor.set(sky.hemiGround);
+    this.hemiLight.intensity = this.xrayEnabled ? 0.55 : (this.duskMode ? 0.5 : sky.hemiIntensity);
+
+    this.sunLight.intensity = this.xrayEnabled ? 0.65 : (this.duskMode ? 0.6 : sky.sunIntensity);
+    this.sunLight.color.set(this.duskMode ? '#fb923c' : sky.sunColor);
+
+    const tgt = this.controls?.target || new THREE.Vector3();
+    const lightDir = sky.sunAltDeg > 2 ? sky.sunDir : sky.moonDir;
+    this.sunLight.position.set(
+      tgt.x + lightDir.x * 4600,
+      Math.max(420, lightDir.y * 4600),
+      tgt.z + lightDir.z * 4600
+    );
+    this.sunLight.target.position.set(tgt.x, 0, tgt.z);
+    this.sunLight.target.updateMatrixWorld();
+
+    if (this.lightsGroup && (sky.isNight || sky.isGolden) && !this.xrayEnabled) {
+      this.lightsGroup.visible = true;
+    }
+    if (this.skyRig) this.skyRig.update(sky, tgt.x, tgt.z);
   }
 
   setVerticalScale(scale) {
@@ -1051,6 +1310,8 @@ export class HobokenViewer3D {
       inlets: this.inletsGroup,
       hotspots: this.hotspotsGroup,
       tanks: this.tanksGroup,
+      waterMains: this.waterMainsGroup,
+      parking: this.parkingGroup,
       hblr: this.hblrGroup,
       rail: this.railGroup,
       path: this.pathGroup,
@@ -1143,6 +1404,10 @@ export class HobokenViewer3D {
     dom.addEventListener('pointerdown', (e) => {
       this.pointerDownPos = { x: e.clientX, y: e.clientY };
       this.animTarget = null; // Cancel camera glide if user takes over
+      if (this.rideVehicleId) {
+        this.rideVehicleId = null;
+        this.callbacks.onRideEnded?.();
+      }
     });
 
     dom.addEventListener('pointermove', (e) => {
@@ -1506,11 +1771,24 @@ export class HobokenViewer3D {
     let keepGoing = false;
     if (this.transitSim && this.transitSim.isAnimating()) {
       this.transitSim.update(dt, this.surgeFt);
-      // Gentle living Hudson water sheen
       if (this.waterMat) {
         this.waterMat.emissiveIntensity = 0.26 + Math.sin(nowMs * 0.0016) * 0.07;
       }
+      if (this.rideVehicleId) {
+        const pose = this.transitSim.getVehiclePose(this.rideVehicleId);
+        if (pose) this._applyRidePose(pose, 0.16);
+      }
       keepGoing = true;
+    }
+
+    // Keep shadow frustum anchored smoothly around camera focus target
+    if (this.shadowsEnabled && this.currentSky) {
+      const tgt = this.controls.target;
+      const ld = this.currentSky.sunAltDeg > 2 ? this.currentSky.sunDir : this.currentSky.moonDir;
+      this.sunLight.position.set(tgt.x + ld.x * 4600, Math.max(420, ld.y * 4600), tgt.z + ld.z * 4600);
+      this.sunLight.target.position.set(tgt.x, 0, tgt.z);
+      this.sunLight.target.updateMatrixWorld();
+      if (this.skyRig) this.skyRig.group.position.set(tgt.x, 0, tgt.z);
     }
     if (this.animTarget) {
       const t = Math.min(1, (performance.now() - this.animTarget.startTime) / this.animTarget.duration);

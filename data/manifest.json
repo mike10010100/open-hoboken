@@ -1,6 +1,6 @@
 {
   "project": "Open Hoboken",
-  "built_at": "2026-12-25T23:07:06.317780+00:00",
+  "built_at": "2026-12-26T18:00:11.584515+00:00",
   "crs": "EPSG:3424",
   "vertical_datum": "NAVD88 (US survey feet)",
   "origin_epsg3424": [
@@ -67,8 +67,12 @@
       "sha256": "38cbd4ee42583d4f3e5f8217b5b3c4ae02addd2001ef265b52dfd2eb39ba8e07"
     },
     "buildings.json": {
-      "bytes": 1739716,
-      "sha256": "fa52c096b91f4d1ba165d272b94686de32cbca2e3beb774bd766c47c1882ac91"
+      "bytes": 1856690,
+      "sha256": "513df042b29dc4aa46159d668823fac4f05ed734c553eda51d6ddf868320feb6"
+    },
+    "civic.json": {
+      "bytes": 150756,
+      "sha256": "d3174171b28e1f6e56a0d6d46710437c4853029eb9697760b686dd094e9b8542"
     },
     "evidence.json": {
       "bytes": 8946,
@@ -83,16 +87,16 @@
       "sha256": "8dd803700aacf4022f6ee71629e6556cbc91af0cac376eff91825c22652b1682"
     },
     "parcels.geojson": {
-      "bytes": 2347177,
-      "sha256": "fbd73175f4d94b9ad8e9ec451f6c7534611e473293ce88a699ec21ad482a12a2"
+      "bytes": 2463129,
+      "sha256": "d5c25953b48d9e0522b9054011580d81fa26566a80fa59399299c713defdc083"
     },
     "streets.json": {
       "bytes": 82059,
       "sha256": "00958ea29a176340b22eccb08a548406b930b107ed5dc8a1fc6ae981e6fb1bd2"
     },
     "subsurface.json": {
-      "bytes": 902906,
-      "sha256": "51a2ddfb91cb43e250acbd7a67638dca94e019a517cb43f323bf0f078f18824e"
+      "bytes": 907633,
+      "sha256": "04a8e25f11d1c4e53c3ac5f445070c768b63c35af1e3c3b8a4825d3c0a30cef1"
     },
     "terrain.json": {
       "bytes": 297237,
@@ -103,8 +107,8 @@
       "sha256": "5e4dd258b94347498bb541cfc6193336f558b6e60829c3ff4fc4203ca38a0a2c"
     },
     "trees.json": {
-      "bytes": 274553,
-      "sha256": "2109925b03ed8ea0c65243ccbfa261e9cd495811865531cb670b32b425fb978b"
+      "bytes": 708675,
+      "sha256": "3554cd270f3f502ba8e7e7b15ac0da1580e1b4359d486153c4583731b7117730"
     }
   }
 }

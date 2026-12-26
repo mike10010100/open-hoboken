@@ -275,8 +275,36 @@ export class TransitSimulator {
     for (const grp of Object.values(this.layerGroups)) this.root.add(grp);
 
     this.vehicles = [];
+    this.vehicleById = new Map();
     this.pickables = [];
     this._spawnFleet();
+  }
+
+  _addVehicle(v) {
+    const id = `${v.layer}-${this.vehicles.length}`;
+    v.id = id;
+    v.info.id = id;
+    v.info.layer = v.layer;
+    v.lastPos = new THREE.Vector3();
+    v.lastDir = new THREE.Vector3(0, 0, -1);
+    this.vehicles.push(v);
+    this.vehicleById.set(id, v);
+  }
+
+  getVehiclePose(id) {
+    const v = this.vehicleById.get(id);
+    if (!v) return null;
+    return { pos: v.lastPos.clone(), dir: v.lastDir.clone(), info: v.info, layer: v.layer };
+  }
+
+  getRepresentativeVehicles() {
+    const picked = [];
+    const want = ['hblr', 'path', 'bus', 'ferries', 'rail', 'hop'];
+    for (const layer of want) {
+      const v = this.vehicles.find((x) => x.layer === layer);
+      if (v) picked.push({ id: v.id, layer, mode: v.info.mode, name: v.info.name });
+    }
+    return picked;
   }
 
   _registerPickable(mesh, info) {
@@ -308,7 +336,7 @@ export class TransitSimulator {
         };
         this._registerPickable(lead, info);
         this._registerPickable(trail, info);
-        this.vehicles.push({
+        this._addVehicle({
           layer: 'hblr',
           cars: [lead, trail],
           carGap: 47 * s,
@@ -337,7 +365,7 @@ export class TransitSimulator {
           corridor: 'PANYNJ Underground Tubes (-26 ft NAVD88)',
         };
         cars.forEach((c) => this._registerPickable(c, info));
-        this.vehicles.push({
+        this._addVehicle({
           layer: 'path',
           cars,
           carGap: 52 * s,
@@ -364,7 +392,7 @@ export class TransitSimulator {
         corridor: 'Hoboken Terminal Yard Approach',
       };
       cars.forEach((c) => this._registerPickable(c, info));
-      this.vehicles.push({
+      this._addVehicle({
         layer: 'rail',
         cars,
         carGap: 68 * s,
@@ -393,7 +421,7 @@ export class TransitSimulator {
           corridor: 'Hoboken ↔ Port Authority Midtown',
         };
         this._registerPickable(bus, info);
-        this.vehicles.push({
+        this._addVehicle({
           layer: 'bus',
           cars: [bus],
           carGap: 0,
@@ -423,7 +451,7 @@ export class TransitSimulator {
         corridor: 'City of Hoboken Municipal Shuttle',
       };
       this._registerPickable(shuttle, info);
-      this.vehicles.push({
+      this._addVehicle({
         layer: 'hop',
         cars: [shuttle],
         carGap: 0,
@@ -450,7 +478,7 @@ export class TransitSimulator {
         corridor: 'Hudson River Ferry Crossing',
       };
       this._registerPickable(ferry, info);
-      this.vehicles.push({
+      this._addVehicle({
         layer: 'ferries',
         cars: [ferry],
         carGap: 0,
@@ -550,6 +578,8 @@ export class TransitSimulator {
           v.info.x = pos.x;
           v.info.y = -pos.z;
           v.info.z = +y.toFixed(1);
+          v.lastPos.set(pos.x, y, pos.z);
+          v.lastDir.copy(heading).normalize();
         }
       }
     }

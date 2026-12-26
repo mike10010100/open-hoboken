@@ -3,6 +3,10 @@ import { HobokenExplorer2D } from './explorer2d.js';
 import { HobokenWalk3D, WALK_STARTS } from './walk3d.js';
 import { Inspector } from './inspector.js';
 import { EvidenceManager } from './evidence.js';
+import { CivicApps } from './civicApps.js';
+import { TourController } from './tour.js';
+import { AmbientAudio } from './ambientAudio.js';
+import { fetchHobokenLiveCitiBike } from './citiBikeLive.js';
 import { buildSearchIndex, querySearch } from './search.js';
 
 const STYLE_LEGENDS = {
@@ -25,7 +29,7 @@ async function main() {
 
   try {
     loaderStatus.textContent = 'Loading terrain, buildings, parcels, sewers & transit…';
-    const [manifest, terrain, aerialBounds, buildings, parcels, streets, trees, lights, subsurface, transit, landmarks, evidence] = await Promise.all([
+    const [manifest, terrain, aerialBounds, buildings, parcels, streets, trees, lights, subsurface, transit, landmarks, evidence, civic] = await Promise.all([
       fetchJSON('../data/manifest.json'),
       fetchJSON('../data/terrain.json'),
       fetchJSON('../data/aerial-2025-bounds.json'),
@@ -38,15 +42,20 @@ async function main() {
       fetchJSON('../data/transit.json'),
       fetchJSON('../data/landmarks.json'),
       fetchJSON('../data/evidence.json').catch(() => ({ count: 0, records: [] })),
+      fetchJSON('../data/civic.json').catch(() => null),
     ]);
 
-    const data = { manifest, terrain, aerialBounds, buildings, parcels, streets, trees, lights, subsurface, transit, landmarks, evidence };
+    const data = { manifest, terrain, aerialBounds, buildings, parcels, streets, trees, lights, subsurface, transit, landmarks, evidence, civic };
     loaderStatus.textContent = `Building 3D scene (${buildings.count.toLocaleString()} buildings, ${subsurface.sewers.length.toLocaleString()} sewer pipes)…`;
 
     let currentMode = '3d';
     let currentSurge = 0;
 
     let evidenceMgr = null;
+    let activeSkyDate = '2026-06-21';
+    let activeSkyHour = 14.5;
+    let skySweepTimer = null;
+
     const inspector = new Inspector({
       onJump2D: (lon, lat) => {
         switchMode('2d');
@@ -58,6 +67,14 @@ async function main() {
         document.getElementById('walk-hud-place').textContent = b.name || b.addr || `Block-Lot ${b.bl || b.id}`;
         if (isMobile()) inspector.hide();
       },
+      onWalkTree: (t) => {
+        switchMode('walk');
+        walk3d.walkToTree(t);
+        document.getElementById('walk-hud-place').textContent = `${t.sp} (${t.park || t.addr || t.street})`;
+        if (isMobile()) inspector.hide();
+      },
+      onShadowStudy: (b) => openShadowStudy(b),
+      onRideVehicle: (v) => startTransitRide(v.id || v.layer),
       onFly3D: (lon, lat) => {
         let best = null;
         let bestD = Infinity;
@@ -103,7 +120,6 @@ async function main() {
       },
       onLocalChanged: () => inspector.refreshIfBuildingOpen(),
     });
-    document.getElementById('btn-evidence').addEventListener('click', () => evidenceMgr.openStudio('verified'));
 
     const isMobile = () => window.innerWidth <= 820;
     const controlPanel = document.getElementById('control-panel');
@@ -160,6 +176,9 @@ async function main() {
         inspector.showVehicle(v);
         syncMobileFab();
       },
+      onRideEnded: () => {
+        document.getElementById('ride-hud').hidden = true;
+      },
     });
 
     const explorer2d = new HobokenExplorer2D({
@@ -202,6 +221,142 @@ async function main() {
       },
     });
     window.__openHoboken = { viewer3d, explorer2d, walk3d, evidenceMgr };
+
+    // Phase 4: Civic Studios (Find a Tree, Parking & VZ, Every Lot, Postcards), Tour & Ambient Audio
+    const civicApps = new CivicApps(data, {
+      onFlyTree: (t) => {
+        switchMode('3d');
+        viewer3d.highlightTree(t);
+        inspector.showTree(t);
+      },
+      onWalkTree: (t) => {
+        switchMode('walk');
+        walk3d.walkToTree(t);
+        document.getElementById('walk-hud-place').textContent = `${t.sp} (${t.park || t.addr || t.street})`;
+        inspector.showTree(t);
+      },
+      onEnableParkingLayer3D: () => {
+        switchMode('3d');
+        const chkP = document.getElementById('chk-parking-3d');
+        if (chkP) { chkP.checked = true; viewer3d.setLayerVisibility('parking', true); }
+        viewer3d.flyTo(716, -2400, 20, 1450, 920);
+      },
+      onFlyLocal: (x, y, gz) => {
+        switchMode('3d');
+        viewer3d.flyTo(x, y, gz || 20, 880, 520);
+      },
+      onCapturePostcardContext: () => {
+        const dataUrl = currentMode === 'walk'
+          ? walk3d.captureFrameDataURL()
+          : (currentMode === '3d' ? viewer3d.captureFrameDataURL() : null);
+        const sky = viewer3d.currentSky;
+        const placeTitle = currentMode === 'walk'
+          ? document.getElementById('walk-hud-place')?.textContent
+          : (inspector.lastBuilding?.name || inspector.lastBuilding?.addr || 'Hoboken, New Jersey');
+        const elevLabel = currentMode === 'walk'
+          ? document.getElementById('walk-hud-meta')?.textContent
+          : (inspector.lastBuilding ? `Elev ${inspector.lastBuilding.gz} ft NAVD88 · Ht ${inspector.lastBuilding.h} ft` : 'NAVD88 · EPSG:3424');
+        const cx = currentMode === 'walk' ? walk3d.posX : viewer3d.controls.target.x;
+        const cy = currentMode === 'walk' ? walk3d.posY : -viewer3d.controls.target.z;
+        let nearestEvidence = null;
+        let bestD = Infinity;
+        for (const r of evidenceMgr.getAllRecords()) {
+          if (r.place?.x == null) continue;
+          const d = Math.hypot(r.place.x - cx, r.place.y - cy);
+          if (d < bestD) { bestD = d; nearestEvidence = r; }
+        }
+        return {
+          dataUrl,
+          mode: currentMode,
+          placeTitle,
+          elevLabel,
+          sunLabel: sky ? `${activeSkyDate} · ${sky.timeLabel}` : 'Hoboken, NJ',
+          nearestEvidence,
+        };
+      },
+    });
+    window.__openHoboken.civicApps = civicApps;
+
+    const ambientAudio = new AmbientAudio();
+    const btnAudio = document.getElementById('btn-audio-toggle');
+    const selAudio = document.getElementById('sel-audio-track');
+    btnAudio?.addEventListener('click', () => {
+      const on = ambientAudio.toggle();
+      btnAudio.textContent = on ? '♪ Sound On' : '♪ Sound Off';
+      btnAudio.classList.toggle('active', on);
+    });
+    selAudio?.addEventListener('change', (e) => ambientAudio.setTrack(e.target.value));
+
+    const tourCtrl = new TourController({
+      onApplyStop: (stop) => {
+        if (stop.date && stop.hour != null) applySkyClock(stop.date, stop.hour);
+        if (stop.mode === '2d') {
+          switchMode('2d');
+          setTimeout(() => explorer2d.flyTo(stop.lon, stop.lat, stop.zoom || 16.4), 120);
+        } else if (stop.mode === 'walk') {
+          switchMode('walk');
+          const ws = WALK_STARTS.find((w) => w.id === stop.walkPlace);
+          if (ws) {
+            document.getElementById('walk-hud-place').textContent = ws.title;
+            walk3d.teleportTo(ws.x, ws.y, ws.yaw);
+          }
+          syncWalkCutaway(Boolean(stop.cutaway));
+        } else {
+          switchMode('3d');
+          chkXray.checked = Boolean(stop.xray);
+          chkXray.dispatchEvent(new Event('change'));
+          applySurge(stop.surge || 0);
+          if (stop.landmark) {
+            const lm = landmarks.find((l) => l.id === stop.landmark);
+            if (lm) viewer3d.flyToLandmark(lm);
+          } else if (stop.coords) {
+            const c = stop.coords;
+            viewer3d.flyTo(c.x, c.y, c.z, c.dist, c.elev);
+          }
+        }
+      },
+    });
+    window.__openHoboken.tourCtrl = tourCtrl;
+
+    // Topbar Studios Dropdown & Guided Tour button
+    const appsDropdown = document.getElementById('apps-dropdown');
+    const btnAppsMenu = document.getElementById('btn-apps-menu');
+    btnAppsMenu?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = appsDropdown.hidden;
+      appsDropdown.hidden = !willOpen;
+      btnAppsMenu.setAttribute('aria-expanded', String(willOpen));
+    });
+    document.getElementById('btn-tour-top')?.addEventListener('click', () => tourCtrl.start(0));
+    appsDropdown?.querySelectorAll('[data-action]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        appsDropdown.hidden = true;
+        btnAppsMenu?.setAttribute('aria-expanded', 'false');
+        const act = btn.dataset.action;
+        if (act === 'tour') tourCtrl.start(0);
+        else if (act === 'evidence') evidenceMgr.openStudio('verified');
+        else civicApps.open(act);
+      });
+    });
+    document.addEventListener('click', (e) => {
+      if (appsDropdown && !appsDropdown.hidden && !e.target.closest('.apps-menu-wrap')) {
+        appsDropdown.hidden = true;
+        btnAppsMenu?.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    // Live Real-Time Citi Bike GBFS Feed (non-blocking background hydration!)
+    const cbStatusEl = document.getElementById('citibike-live-status');
+    fetchHobokenLiveCitiBike(transit.citibike)
+      .then((res) => {
+        viewer3d.updateCitiBikeLive(res.matched);
+        if (cbStatusEl) {
+          cbStatusEl.textContent = `🟢 Live Citi Bike (${res.matchedCount} docks): ${res.totalBikes} bikes (${res.totalEbikes} e-bikes) · ${res.totalDocks} open`;
+        }
+      })
+      .catch(() => {
+        if (cbStatusEl) cbStatusEl.textContent = 'Citi Bike: municipal dock locations loaded (live GBFS offline)';
+      });
 
     // Mode Switching (3D City & X-Ray <-> Street Walk <-> 2D Time Machine)
     const view3d = document.getElementById('view-3d');
@@ -387,8 +542,10 @@ async function main() {
     const layerBindings = [
       ['chk-sewers', 'sewers'],
       ['chk-inlets', 'inlets'],
+      ['chk-water-mains', 'waterMains'],
       ['chk-hotspots', 'hotspots'],
       ['chk-tanks', 'tanks'],
+      ['chk-parking-3d', 'parking'],
       ['chk-hblr', 'hblr'],
       ['chk-rail', 'rail'],
       ['chk-path', 'path'],
@@ -401,8 +558,122 @@ async function main() {
     ];
     for (const [id, key] of layerBindings) {
       const el = document.getElementById(id);
-      el.addEventListener('change', () => viewer3d.setLayerVisibility(key, el.checked));
+      if (el) el.addEventListener('change', () => viewer3d.setLayerVisibility(key, el.checked));
     }
+
+    // Astronomical Sun, Moon, Stars & Shadow Clock (synced between 3D City & Street Walk!)
+    const rngSkyHour = document.getElementById('rng-sky-hour');
+    const outSkyHour = document.getElementById('out-sky-hour');
+    const skyMetaLine = document.getElementById('sky-meta-line');
+    const rngWalkHour = document.getElementById('rng-walk-hour');
+    const outWalkHour = document.getElementById('out-walk-hour');
+
+    function applySkyClock(dateStr, hourVal) {
+      activeSkyDate = dateStr;
+      activeSkyHour = Number(hourVal);
+      if (rngSkyHour) rngSkyHour.value = String(activeSkyHour);
+      if (rngWalkHour) rngWalkHour.value = String(activeSkyHour);
+      const sky = viewer3d.setSkyTime(activeSkyDate, activeSkyHour);
+      if (walk3d.initialized) walk3d.setSkyTime(activeSkyDate, activeSkyHour);
+      if (outSkyHour) outSkyHour.textContent = sky.timeLabel;
+      if (outWalkHour) outWalkHour.textContent = sky.timeLabel;
+      if (skyMetaLine) {
+        skyMetaLine.textContent = `Sun ${sky.sunAltDeg}° alt · ${sky.moonPhaseName} (${sky.moonIllumPct}%)`;
+      }
+      document.querySelectorAll('[data-sky-date]').forEach((b) => b.classList.toggle('active', b.dataset.skyDate === activeSkyDate));
+      document.querySelectorAll('[data-walk-date]').forEach((b) => b.classList.toggle('active', b.dataset.walkDate === activeSkyDate));
+    }
+    applySkyClock(activeSkyDate, activeSkyHour);
+
+    rngSkyHour?.addEventListener('input', () => applySkyClock(activeSkyDate, parseFloat(rngSkyHour.value)));
+    rngWalkHour?.addEventListener('input', () => applySkyClock(activeSkyDate, parseFloat(rngWalkHour.value)));
+    document.getElementById('chk-shadows')?.addEventListener('change', (e) => viewer3d.setShadows(e.target.checked));
+    document.querySelectorAll('[data-sky-date]').forEach((b) => b.addEventListener('click', () => applySkyClock(b.dataset.skyDate, activeSkyHour)));
+    document.querySelectorAll('[data-walk-date]').forEach((b) => b.addEventListener('click', () => applySkyClock(b.dataset.walkDate, activeSkyHour)));
+    document.querySelectorAll('[data-walk-hour]').forEach((b) => b.addEventListener('click', () => applySkyClock(activeSkyDate, parseFloat(b.dataset.walkHour))));
+
+    function toggleSkySweep(btnEl) {
+      if (skySweepTimer) {
+        clearInterval(skySweepTimer);
+        skySweepTimer = null;
+        document.getElementById('btn-sky-sweep')?.classList.remove('active');
+        document.getElementById('btn-ss-sweep')?.classList.remove('active');
+        return;
+      }
+      btnEl?.classList.add('active');
+      skySweepTimer = setInterval(() => {
+        let nh = activeSkyHour + 0.25;
+        if (nh > 21.5) nh = 6.5;
+        applySkyClock(activeSkyDate, nh);
+      }, 110);
+    }
+    document.getElementById('btn-sky-sweep')?.addEventListener('click', (e) => toggleSkySweep(e.currentTarget));
+    document.getElementById('btn-ss-sweep')?.addEventListener('click', (e) => toggleSkySweep(e.currentTarget));
+
+    // Hypothetical Building Height Shadow Study HUD
+    const ssHud = document.getElementById('shadow-study-hud');
+    const ssName = document.getElementById('shadow-study-name');
+    const rngSsH = document.getElementById('rng-shadow-h');
+    const outSsH = document.getElementById('out-shadow-h');
+
+    function openShadowStudy(b) {
+      switchMode('3d');
+      const startH = Math.min(320, Math.round(b.h + 35));
+      ssName.textContent = `☀ Shadow Study: ${b.name || b.addr || 'Building'}`;
+      rngSsH.value = String(startH);
+      outSsH.textContent = `${startH} ft (~${Math.max(1, Math.round(startH / 11))} fl)`;
+      ssHud.hidden = false;
+      document.getElementById('chk-shadows').checked = true;
+      viewer3d.flyTo(b.cx, b.cy, b.gz + startH * 0.4, 620, 420);
+      viewer3d.startShadowStudy(b, startH);
+    }
+    rngSsH?.addEventListener('input', () => {
+      const h = parseFloat(rngSsH.value);
+      outSsH.textContent = `${h} ft (~${Math.max(1, Math.round(h / 11))} fl)`;
+      viewer3d.updateShadowStudyHeight(h);
+    });
+    ssHud?.querySelectorAll('[data-ss-season]').forEach((btn) => {
+      btn.addEventListener('click', () => applySkyClock(btn.dataset.ssSeason, activeSkyHour));
+    });
+    document.getElementById('btn-close-shadow-study')?.addEventListener('click', () => {
+      ssHud.hidden = true;
+      viewer3d.clearShadowStudy();
+    });
+
+    // 3D Ride-Along Transit Camera HUD
+    const rideHud = document.getElementById('ride-hud');
+    const rideHudTitle = document.getElementById('ride-hud-title');
+
+    function startTransitRide(idOrLayer) {
+      switchMode('3d');
+      const sim = viewer3d.transitSim;
+      if (!sim) return;
+      let targetId = idOrLayer;
+      if (!sim.vehicleById.has(targetId)) {
+        const match = sim.vehicles.find((v) => v.layer === idOrLayer);
+        if (!match) return;
+        targetId = match.id;
+      }
+      const info = viewer3d.startRide(targetId);
+      if (!info) return;
+      if (info.layer === 'path' && !chkXray.checked) {
+        chkXray.checked = true;
+        chkXray.dispatchEvent(new Event('change'));
+      }
+      chkLiveTransit.checked = true;
+      transitPaused = false;
+      btnTransitPause.textContent = '⏸ Pause';
+      btnTransitPause.classList.remove('active');
+      rideHudTitle.textContent = `Riding: ${info.name}`;
+      rideHud.hidden = false;
+    }
+    document.querySelectorAll('[data-ride-layer]').forEach((btn) => {
+      btn.addEventListener('click', () => startTransitRide(btn.dataset.rideLayer));
+    });
+    document.getElementById('btn-exit-ride')?.addEventListener('click', () => {
+      viewer3d.stopRide();
+      rideHud.hidden = true;
+    });
 
     // Living Transit & Waterfront Simulation Controls
     const chkLiveTransit = document.getElementById('chk-live-transit');
@@ -674,6 +945,11 @@ async function main() {
     }
     if (initParams.get('evidence') === '1') evidenceMgr.openStudio('verified');
     if (initParams.get('audit') === '1') evidenceMgr.openStudio('audit');
+    if (initParams.get('tour') === '1') tourCtrl.start(0);
+    if (['trees', 'parking', 'lots', 'postcards'].includes(initParams.get('app'))) {
+      civicApps.open(initParams.get('app'));
+    }
+    if (initParams.get('ride')) startTransitRide(initParams.get('ride'));
 
     loader.hidden = true;
   } catch (err) {

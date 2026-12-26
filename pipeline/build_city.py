@@ -241,6 +241,20 @@ def build_dedup_parcels():
         if p.get("M4_Sf_Area") and str(p["M4_Sf_Area"]).isdigit():
             cur["sqft"] += int(p["M4_Sf_Area"])
 
+    # Index 2023 Hoboken Lead Water Service Line inventory by Block-Lot via PAMS_PIN (0905_BLOCK_LOT, zero PII!)
+    lsl_by_bl = {}
+    for ft in load_raw("lead_service_lines").get("features", []):
+        p = ft.get("properties") or {}
+        pin = str(p.get("PAMS_PIN") or "").strip()
+        parts = pin.split("_")
+        if len(parts) >= 3:
+            bl = norm_block_lot(parts[1], parts[2])
+            if bl:
+                m_cat = (p.get("MainSideCategory") or "Unknown").strip()
+                p_cat = (p.get("PropertySideCategory") or "Unknown").strip()
+                rep = (p.get("Replacement_Status") or "").strip()
+                lsl_by_bl[bl] = f"{m_cat} / {p_cat}" + (f" ({rep})" if rep else "")
+
     # Build spatial indexes for zoning, redevelopment, historic district, flood zones in EPSG:3424
     def prep_overlay(feats, prop_fn):
         polys, vals = [], []
@@ -412,6 +426,7 @@ def build_dedup_parcels():
             "net_val": rec["net_val_sum"] if rec["net_val_sum"] > 0 else None,
             "bldg_desc": rec["bldg_descs"].most_common(1)[0][0] if rec["bldg_descs"] else "",
             "condos": rec["qual_count"],
+            "lsl": lsl_by_bl.get(bl, ""),
         }
 
         parcel_polys_local.append(shp_loc)
@@ -851,6 +866,8 @@ def build_buildings(parcel_polys, parcel_records, parcel_tree, pois, osm_bldgs, 
                 rec["fld"] = p_rec["fld_zone"]
             if p_rec.get("abfe_ft") not in (None, ""):
                 rec["abfe"] = p_rec["abfe_ft"]
+            if p_rec.get("lsl"):
+                rec["lsl"] = p_rec["lsl"]
         if shops:
             rec["shops"] = shops
 
@@ -999,7 +1016,14 @@ def build_trees_and_lights(dem, all_dsm, l_min_e, l_max_n, cell_ft):
                 dbh = float(p.get("Ex_DBH") or 8.0)
                 h_ft = max(12.0, min(55.0, 10.0 + dbh * 1.8))
         cw = p.get("Crown_Widt")
-        cw_ft = float(cw) if isinstance(cw, (int, float)) and 4 <= cw <= 70 else max(8.0, min(36.0, h_ft * 0.65))
+        try:
+            cw_f = float(cw)
+            cw_ft = cw_f if 4 <= cw_f <= 70 else max(8.0, min(36.0, h_ft * 0.65))
+        except (TypeError, ValueError):
+            cw_ft = max(8.0, min(36.0, h_ft * 0.65))
+        addr_num = str(p.get("Address") or "").strip()
+        street_nm = str(p.get("Street") or "").strip()
+        full_addr = f"{addr_num} {street_nm}".strip() if (addr_num or street_nm) else ""
         trees.append([
             r1(e - ORIGIN_E),
             r1(n - ORIGIN_N),
@@ -1008,10 +1032,24 @@ def build_trees_and_lights(dem, all_dsm, l_min_e, l_max_n, cell_ft):
             r1(cw_ft),
             (p.get("CommonName") or p.get("Genus") or "Street Tree").strip(),
             round(float(p.get("Ex_DBH") or 0), 1),
+            str(p.get("Tag_Number") or "").strip(),
+            full_addr,
+            street_nm,
+            str(p.get("PlaceName") or "").strip(),
+            str(p.get("Overall_Co") or "").strip(),
+            str(p.get("Year_Plant") or "").strip(),
+            r6(lon),
+            r6(lat),
         ])
 
     (DATA_DIR / "trees.json").write_text(
-        json.dumps({"fields": ["x", "y", "gz", "h", "cw", "sp", "dbh"], "trees": trees}, separators=(",", ":")),
+        json.dumps(
+            {
+                "fields": ["x", "y", "gz", "h", "cw", "sp", "dbh", "tag", "addr", "street", "park", "cond", "yr", "lon", "lat"],
+                "trees": trees,
+            },
+            separators=(",", ":"),
+        ),
         encoding="utf-8",
     )
 
@@ -1248,13 +1286,50 @@ def build_subsurface(dem, l_min_e, l_max_n, cell_ft):
             "geometry": g,
         })
 
+    # Water Main Renewal & Infrastructure Upgrade Corridors (at ~ -5.5 ft below grade for X-Ray!)
+    water_mains = []
+    for src_name, phase_lbl in [
+        ("water_upgrades_ph1", "Phase 1 Upgrade"),
+        ("water_upgrades_ph2", "Phase 2 Upgrade"),
+        ("water_renewal", "Water System Renewal"),
+    ]:
+        for ft in load_raw(src_name).get("features", []):
+            g = ft.get("geometry")
+            if not g:
+                continue
+            p = ft.get("properties") or {}
+            shp = shp_transform(TO_LOCAL.transform, shape(g))
+            lns = [shp] if shp.geom_type == "LineString" else (list(shp.geoms) if shp.geom_type == "MultiLineString" else [])
+            for ln in lns:
+                pts3d, wgs = [], []
+                for x, y in ln.simplify(2.0).coords:
+                    gz = sample_grid(dem, x, y, l_min_e, l_max_n, cell_ft, 8.0)
+                    lon, lat = TO_WGS84.transform(x, y)
+                    pts3d.append([r1(x - ORIGIN_E), r1(y - ORIGIN_N), r1(gz - 5.5)])
+                    wgs.append([r6(lon), r6(lat)])
+                if len(pts3d) >= 2:
+                    st = str(p.get("Street") or "").strip()
+                    fr = str(p.get("From_") or "").strip()
+                    to = str(p.get("To_") or "").strip()
+                    title = f"{st} ({fr} – {to})".strip() if st else f"{phase_lbl} ({p.get('Year') or ''})".strip()
+                    water_mains.append({
+                        "name": title,
+                        "phase": phase_lbl,
+                        "status": str(p.get("Status") or p.get("Year") or "").strip(),
+                        "pts": pts3d,
+                        "wgs": wgs,
+                    })
+
     # Lead Service Line summary statistics (plus compact point list for 2D optional view)
     lsl_raw = load_raw("lead_service_lines").get("features", [])
     lsl_counts = Counter()
+    lsl_prop_counts = Counter()
     for ft in lsl_raw:
         p = ft.get("properties") or {}
         cat = (p.get("MainSideCategory") or p.get("MainSideMaterial") or "Unknown").strip()
+        pcat = (p.get("PropertySideCategory") or p.get("PropertySideMaterial") or "Unknown").strip()
         lsl_counts[cat] += 1
+        lsl_prop_counts[pcat] += 1
 
     payload = {
         "sewers": sewers,
@@ -1262,9 +1337,14 @@ def build_subsurface(dem, l_min_e, l_max_n, cell_ft):
         "inlets": inlets,
         "pumps": pumps,
         "tanks": tanks,
+        "water_mains": water_mains,
         "flood_hotspots": flood_hotspots,
         "flood_zones": {"type": "FeatureCollection", "features": flood_zones},
-        "water_service_lines_summary": {"total": len(lsl_raw), "by_category": dict(lsl_counts.most_common(10))},
+        "water_service_lines_summary": {
+            "total": len(lsl_raw),
+            "by_category": dict(lsl_counts.most_common(10)),
+            "by_property_category": dict(lsl_prop_counts.most_common(10)),
+        },
     }
     out = DATA_DIR / "subsurface.json"
     out.write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
@@ -1532,6 +1612,323 @@ def build_landmarks(dem, l_min_e, l_max_n, cell_ft):
     print(f"  Wrote data/landmarks.json ({len(out)} presets)")
 
 
+def build_civic_analytics(dem, l_min_e, l_max_n, cell_ft, parcel_records, bldg_payload, transit_payload, sub_payload):
+    """Build Phase 4 Hoboken civic analytics: Curb Parking & Vision Zero Daylighting, ParkMobile zones, EV chargers, Every Lot Zoning & Housing Era metrics -> data/civic.json."""
+    print("=== Building Civic Analytics (Parking, Vision Zero Daylighting, Every Lot Zoning & Housing) ===")
+
+    # 1. Vision Zero Daylighting 2023 (176 corners)
+    daylighting = []
+    dl_pts = []
+    for ft in load_raw("daylighting_2023").get("features", []):
+        g = ft.get("geometry")
+        if not g or g.get("type") != "Point":
+            continue
+        lon, lat = g["coordinates"][:2]
+        e, n = TO_LOCAL.transform(lon, lat)
+        lx, ly = r1(e - ORIGIN_E), r1(n - ORIGIN_N)
+        gz = r1(sample_grid(dem, e, n, l_min_e, l_max_n, cell_ft, 8.0))
+        p = ft.get("properties") or {}
+        dl_pts.append((lx, ly))
+        daylighting.append({
+            "name": str(p.get("Intersection") or "").strip(),
+            "street": str(p.get("Street") or "").strip(),
+            "cross": str(p.get("Cross_Street") or "").strip(),
+            "x": lx,
+            "y": ly,
+            "gz": gz,
+            "lon": r6(lon),
+            "lat": r6(lat),
+            "delin": int(p.get("F__of_Delineators") or 0),
+            "school": bool(p.get("Near_School")),
+            "park": bool(p.get("Near_Park")),
+            "vz_hc": bool(p.get("VZ_High_Crash_Intersection")),
+            "done": str(p.get("Completed") or "").strip().upper() == "Y",
+            "yr": str(p.get("Year_Completed") or "").strip(),
+        })
+
+    # 2. ParkMobile Activated Metered Curb Zones (468 curb segments)
+    parking_zones = []
+    pm_lines_loc = []
+    for ft in load_raw("parking_zones_2023").get("features", []):
+        g = ft.get("geometry")
+        if not g:
+            continue
+        p = ft.get("properties") or {}
+        shp = shp_transform(TO_LOCAL.transform, shape(g))
+        lns = [shp] if shp.geom_type == "LineString" else (list(shp.geoms) if shp.geom_type == "MultiLineString" else [])
+        for ln in lns:
+            pts3 = []
+            for x, y in ln.simplify(2.0).coords:
+                gz = sample_grid(dem, x, y, l_min_e, l_max_n, cell_ft, 8.0)
+                pts3.append([r1(x - ORIGIN_E), r1(y - ORIGIN_N), r1(gz + 0.9)])
+            if len(pts3) >= 2:
+                pm_lines_loc.append(ln)
+                parking_zones.append({
+                    "zone": str(p.get("Zone") or "").strip(),
+                    "rate": str(p.get("Rate") or "").strip(),
+                    "max_dur": str(p.get("Max_Durati") or "").strip(),
+                    "hours": str(p.get("Enforcemen") or "").strip(),
+                    "street": str(p.get("Street") or "").strip(),
+                    "from": str(p.get("From_") or "").strip(),
+                    "to": str(p.get("To_") or "").strip(),
+                    "side": str(p.get("Side") or "").strip(),
+                    "len_ft": r1(ln.length),
+                    "pts": pts3,
+                })
+
+    # 3. Curb Parking Capacity Model across 3 clear Hoboken scenarios per street segment
+    # Stall length = 20 ft; curb sides = 2 if curb_w >= 26 ft else 1 (or 0 for tiny alleys < 18 ft)
+    bus_pts = [(s["x"], s["y"]) for s in transit_payload.get("bus_stops", [])]
+    pm_tree = STRtree(pm_lines_loc) if pm_lines_loc else None
+    streets_data = json.loads((DATA_DIR / "streets.json").read_text(encoding="utf-8")).get("streets", [])
+
+    by_street = defaultdict(lambda: {"blocks": 0, "len_ft": 0.0, "vz": 0, "nj": 0, "pre": 0, "metered_blocks": 0, "dl_corners": 0, "cx": 0.0, "cy": 0.0, "gz": 8.0})
+    tot_vz = tot_nj = tot_pre = metered_segs = 0
+
+    for st in streets_data:
+        pts = st.get("pts") or []
+        if len(pts) < 2:
+            continue
+        name = st.get("name") or "Unnamed"
+        curb_w = float(st.get("curb_w") or 32.0)
+        sides = 2 if curb_w >= 26.0 else (1 if curb_w >= 18.0 else 0)
+        if sides == 0:
+            continue
+        # Subtract 1 curb side where protected bike lane exists
+        if "protected" in (st.get("bike") or "").lower():
+            sides = max(0, sides - 1)
+
+        seg_len = sum(math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]) for i in range(len(pts) - 1))
+        if seg_len < 55.0:
+            continue
+
+        mid = pts[len(pts) // 2]
+        # Count nearby Vision Zero daylighting corners at block ends (within 45 ft)
+        p_start, p_end = pts[0], pts[-1]
+        dl_near = sum(
+            1 for dx, dy in dl_pts
+            if math.hypot(dx - p_start[0], dy - p_start[1]) < 50.0 or math.hypot(dx - p_end[0], dy - p_end[1]) < 50.0
+        )
+        # Count nearby NJT bus stops along segment (-55 ft bus zone each)
+        bus_near = sum(1 for bx, by in bus_pts if math.hypot(bx - mid[0], by - mid[1]) < seg_len * 0.55)
+
+        # Check ParkMobile overlap
+        ln_local = LineString([(p[0] + ORIGIN_E, p[1] + ORIGIN_N) for p in pts])
+        is_metered = False
+        if pm_tree is not None:
+            for idx in pm_tree.query(ln_local.buffer(24.0)):
+                if ln_local.buffer(24.0).intersects(pm_lines_loc[idx]):
+                    is_metered = True
+                    break
+
+        # Effective curb length per side across 3 transparent scenarios:
+        # - vz_current: 25 ft Vision Zero daylighting each corner (50 ft/side) + 12 ft hydrant/driveway allowance
+        # - nj_statute: NJSA 39:4-138 strict (25 ft crosswalk + 50 ft stop/signal avg = 75 ft/side) + 18 ft hydrant/driveway
+        # - pre_daylighting: minimal 15 ft corners (30 ft/side) + 10 ft hydrant allowance
+        eff_vz = max(0.0, (seg_len - 62.0) * sides - bus_near * 55.0)
+        eff_nj = max(0.0, (seg_len - 93.0) * sides - bus_near * 60.0)
+        eff_pre = max(0.0, (seg_len - 40.0) * sides - bus_near * 45.0)
+
+        sp_vz = int(eff_vz // 20.0)
+        sp_nj = int(eff_nj // 20.0)
+        sp_pre = int(eff_pre // 20.0)
+
+        tot_vz += sp_vz
+        tot_nj += sp_nj
+        tot_pre += sp_pre
+        if is_metered:
+            metered_segs += 1
+
+        agg = by_street[name]
+        agg["blocks"] += 1
+        agg["len_ft"] += seg_len
+        agg["vz"] += sp_vz
+        agg["nj"] += sp_nj
+        agg["pre"] += sp_pre
+        agg["dl_corners"] += min(4, dl_near)
+        if is_metered:
+            agg["metered_blocks"] += 1
+        agg["cx"] += mid[0]
+        agg["cy"] += mid[1]
+        agg["gz"] = mid[2]
+
+    parking_streets = []
+    for nm, a in by_street.items():
+        if a["vz"] <= 0 and a["pre"] <= 0:
+            continue
+        parking_streets.append({
+            "street": nm,
+            "blocks": a["blocks"],
+            "len_ft": int(round(a["len_ft"])),
+            "vz": a["vz"],
+            "nj": a["nj"],
+            "pre": a["pre"],
+            "metered": a["metered_blocks"],
+            "dl_corners": a["dl_corners"],
+            "x": r1(a["cx"] / a["blocks"]),
+            "y": r1(a["cy"] / a["blocks"]),
+            "gz": r1(a["gz"]),
+        })
+    parking_streets.sort(key=lambda s: -s["vz"])
+
+    # 4. Municipal Parking Garages & City EV Chargers
+    garages = []
+    for ft in load_raw("parking_facilities").get("features", []):
+        g = ft.get("geometry")
+        if not g or g.get("type") != "Point":
+            continue
+        lon, lat = g["coordinates"][:2]
+        e, n = TO_LOCAL.transform(lon, lat)
+        p = ft.get("properties") or {}
+        garages.append({
+            "name": str(p.get("Name") or "Municipal Garage").strip(),
+            "info": str(p.get("PopupInfo") or "").strip(),
+            "x": r1(e - ORIGIN_E),
+            "y": r1(n - ORIGIN_N),
+            "lon": r6(lon),
+            "lat": r6(lat),
+        })
+
+    ev_chargers = []
+    for ft in load_raw("ev_chargers").get("features", []):
+        g = ft.get("geometry")
+        if not g or g.get("type") != "Point":
+            continue
+        lon, lat = g["coordinates"][:2]
+        e, n = TO_LOCAL.transform(lon, lat)
+        gz = r1(sample_grid(dem, e, n, l_min_e, l_max_n, cell_ft, 10.0))
+        p = ft.get("properties") or {}
+        ev_chargers.append({
+            "loc": str(p.get("Location") or "EV Station").strip(),
+            "type": str(p.get("Type") or "Level 2").strip(),
+            "ports": int(p.get("Ports") or 2),
+            "green_pass": str(p.get("Green_Pass") or "").strip(),
+            "x": r1(e - ORIGIN_E),
+            "y": r1(n - ORIGIN_N),
+            "gz": gz,
+            "lon": r6(lon),
+            "lat": r6(lat),
+        })
+
+    # 5. Every Lot Zoning & Housing Era Analytics (Hoboken Ch. 196 reference envelopes + real MOD-IV / 2025 unit counts)
+    ZONE_REF = {
+        "R-1": (40, "Historic Residential / Brownstone Rowhouse Core"),
+        "R-2": (40, "Neighborhood Residential Mixed Density"),
+        "R-3": (40, "Western Residential & Neighborhood Multifamily"),
+        "C-1": (60, "Central Business / Washington St Commercial Spine"),
+        "C-2": (40, "Neighborhood Commercial Corridor"),
+        "C-3": (50, "Highway & Gateway Commercial"),
+        "C-4": (40, "Waterfront-Adjacent Commercial"),
+        "I-1": (50, "Industrial / Northwest & Southwest Transition"),
+        "I-1 (W)": (50, "Industrial Waterfront Overlay"),
+        "I-2": (40, "Light Industrial & Mixed Conversion"),
+        "W (N)": (120, "Northern Waterfront Redevelopment / High-Rise"),
+        "RPA": (90, "Redevelopment Plan Area (plan-specific bulk rules)"),
+        "UD": (100, "University District (Stevens Institute / Castle Point)"),
+        "R-CP": (40, "Castle Point Historic Residential"),
+        "R-WT": (40, "Willow Terrace Historic Cottages"),
+    }
+
+    z_agg = defaultdict(lambda: {"lots": 0, "units": 0, "historic": 0, "flood": 0, "rc": 0, "heights": [], "sample_x": 0.0, "sample_y": 0.0, "b_cnt": 0})
+    for p in parcel_records:
+        z = (p.get("zone") or "Unassigned").strip()
+        a = z_agg[z]
+        a["lots"] += 1
+        a["units"] += int(p.get("units") or 0)
+        if p.get("hd"):
+            a["historic"] += 1
+        if p.get("fld_zone") in ("AE", "VE", "A", "AO"):
+            a["flood"] += 1
+        if p.get("rc") and "Exempt" not in p["rc"]:
+            a["rc"] += 1
+
+    for b in bldg_payload.get("buildings", []):
+        z = (b.get("zone") or "Unassigned").strip()
+        a = z_agg[z]
+        a["heights"].append(float(b.get("h") or 0))
+        a["sample_x"] += b["cx"]
+        a["sample_y"] += b["cy"]
+        a["b_cnt"] += 1
+
+    zoning_summary = []
+    for z, a in z_agg.items():
+        if a["lots"] < 3:
+            continue
+        ref_h, desc = ZONE_REF.get(z, (None, "Municipal / Special Overlay District"))
+        hs = a["heights"]
+        med_h = round(float(np.median(hs)), 1) if hs else None
+        max_h = round(float(max(hs)), 1) if hs else None
+        zoning_summary.append({
+            "zone": z,
+            "desc": desc,
+            "ref_max_ft": ref_h,
+            "lots": a["lots"],
+            "buildings": a["b_cnt"],
+            "units": a["units"],
+            "median_h_ft": med_h,
+            "max_h_ft": max_h,
+            "historic_lots": a["historic"],
+            "flood_lots": a["flood"],
+            "rc_lots": a["rc"],
+            "x": r1(a["sample_x"] / a["b_cnt"]) if a["b_cnt"] else 0.0,
+            "y": r1(a["sample_y"] / a["b_cnt"]) if a["b_cnt"] else 0.0,
+        })
+    zoning_summary.sort(key=lambda r: -r["units"])
+
+    # Housing units & buildings by construction era (MOD-IV yr + July 2025 unit counts)
+    era_bins = [
+        ("Pre-1890", 0, 1889),
+        ("1890–1909", 1890, 1909),
+        ("1910–1929", 1910, 1929),
+        ("1930–1959", 1930, 1959),
+        ("1960–1989", 1960, 1989),
+        ("1990–1999", 1990, 1999),
+        ("2000–2009", 2000, 2009),
+        ("2010–2014", 2010, 2014),
+        ("2015–2019", 2015, 2019),
+        ("2020–2025", 2020, 2026),
+    ]
+    housing_eras = []
+    for label, y0, y1 in era_bins:
+        lots_e = [p for p in parcel_records if p.get("yr") and y0 <= p["yr"] <= y1]
+        housing_eras.append({
+            "era": label,
+            "lots": len(lots_e),
+            "units": sum(int(p.get("units") or 0) for p in lots_e),
+        })
+
+    payload = {
+        "parking_summary": {
+            "blocks_modeled": sum(s["blocks"] for s in parking_streets),
+            "scenarios": {
+                "vz_current": {"label": "Current Hoboken (Vision Zero 25′ Daylighting)", "spaces": tot_vz},
+                "nj_statute": {"label": "Strict NJ Statute (25′ Crosswalk / 50′ Stop)", "spaces": tot_nj},
+                "pre_daylighting": {"label": "Pre-Daylighting Baseline (Minimal Clearances)", "spaces": tot_pre},
+            },
+            "parkmobile_segments": len(parking_zones),
+            "daylighted_corners": len(daylighting),
+            "metered_blocks": metered_segs,
+            "method_note": "Estimated from Hoboken GIS street lengths, curb-to-curb widths, protected bike lanes, NJT bus stops, and 20 ft parallel stall length. Excludes private driveways not mapped in municipal GIS.",
+        },
+        "parking_streets": parking_streets,
+        "parking_zones": parking_zones,
+        "daylighting": daylighting,
+        "garages": garages,
+        "ev_chargers": ev_chargers,
+        "zoning_summary": zoning_summary,
+        "housing_eras": housing_eras,
+        "lsl_summary": sub_payload.get("water_service_lines_summary", {}),
+    }
+    out = DATA_DIR / "civic.json"
+    out.write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
+    print(
+        f"  Wrote data/civic.json ({out.stat().st_size / 1e3:.0f} KB): "
+        f"{len(daylighting)} Vision Zero corners, {len(parking_zones)} ParkMobile zones, "
+        f"est. {tot_vz:,} curb spaces (VZ) / {tot_nj:,} (NJ strict) / {tot_pre:,} (Pre-VZ)"
+    )
+    return payload
+
+
 def build_evidence(bldg_payload, dem, l_min_e, l_max_n, cell_ft):
     """Compile and PII-validate curated community evidence records from evidence/records/*.json -> data/evidence.json."""
     print("=== Compiling community Evidence & Verification library ===")
@@ -1668,6 +2065,7 @@ def main():
     transit_payload = build_transit(dem, l_min_e, l_max_n, cell_ft)
     build_landmarks(dem, l_min_e, l_max_n, cell_ft)
     evidence_payload = build_evidence(bldg_payload, dem, l_min_e, l_max_n, cell_ft)
+    build_civic_analytics(dem, l_min_e, l_max_n, cell_ft, parcel_records, bldg_payload, transit_payload, sub_payload)
     write_manifest(bldg_payload, sub_payload, transit_payload, evidence_payload)
 
 

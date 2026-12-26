@@ -58,10 +58,32 @@
         <button id="btn-mobile-search" class="icon-btn mobile-only" aria-label="Search Hoboken" title="Search">
           🔍
         </button>
-        <button id="btn-evidence" class="icon-btn" title="Community Evidence &amp; Verification Studio">
-          <span class="lbl-full">✓ Evidence</span><span class="lbl-short">✓</span>
-          <span id="evidence-count-pill" class="count-pill">8</span>
+        <button id="btn-tour-top" class="icon-btn desktop-only" title="Start 14-Stop Guided Architecture &amp; Resiliency Tour">
+          ▶ Tour
         </button>
+        <div class="apps-menu-wrap">
+          <button id="btn-apps-menu" class="icon-btn" aria-haspopup="menu" aria-expanded="false" title="Civic Studios, Evidence, Postcards &amp; Audio">
+            <span class="lbl-full">✦ Studios ▾</span><span class="lbl-short">✦ Apps</span>
+          </button>
+          <div id="apps-dropdown" class="apps-dropdown" role="menu" hidden>
+            <button class="apps-item" data-action="tour" role="menuitem"><span>▶ Guided 14-Stop Tour</span><small>3D · Walk · 2D</small></button>
+            <button class="apps-item" data-action="trees" role="menuitem"><span>🌳 Find a Tree</span><small>5,219 trees</small></button>
+            <button class="apps-item" data-action="parking" role="menuitem"><span>🅿 Parking &amp; Vision Zero</span><small>176 corners</small></button>
+            <button class="apps-item" data-action="lots" role="menuitem"><span>🏛 Every Lot &amp; Housing</span><small>4,553 lots</small></button>
+            <button class="apps-item" data-action="postcards" role="menuitem"><span>📮 Printable Postcard</span><small>6×4&quot; PNG</small></button>
+            <button class="apps-item" data-action="evidence" role="menuitem"><span>✓ Evidence &amp; Verify</span><span id="evidence-count-pill" class="count-pill">8</span></button>
+            <div class="apps-divider"></div>
+            <div class="apps-audio-row">
+              <button id="btn-audio-toggle" class="chip" type="button">♪ Sound Off</button>
+              <select id="sel-audio-track" aria-label="Ambient mood">
+                <option value="waterfront">Waterfront Dusk</option>
+                <option value="washington">Washington St</option>
+                <option value="castle">Castle Point</option>
+                <option value="subsurface">PATH Hum</option>
+              </select>
+            </div>
+          </div>
+        </div>
         <button id="btn-provenance" class="icon-btn" title="Data Sources &amp; Provenance" aria-label="Data Sources and Provenance">
           <span class="lbl-full">Sources</span><span class="lbl-short">ⓘ</span>
         </button>
@@ -79,6 +101,40 @@
           <span class="surge-dot"></span>
           <strong id="surge-banner-level">+0.0 ft NAVD88</strong>
           <span id="surge-banner-stats">0 buildings below water level</span>
+        </div>
+
+        <!-- Hypothetical Height Shadow Study Floating HUD -->
+        <div id="shadow-study-hud" class="floating-hud" hidden>
+          <div class="fhud-head">
+            <strong id="shadow-study-name">Shadow Study</strong>
+            <button id="btn-close-shadow-study" class="collapse-btn" title="Exit Shadow Study">×</button>
+          </div>
+          <label class="slider-row">
+            <span>Test Height</span>
+            <input type="range" id="rng-shadow-h" min="15" max="320" step="2" value="80" />
+            <output id="out-shadow-h">80 ft</output>
+          </label>
+          <div class="chip-row">
+            <button class="chip" data-ss-season="2026-06-21">Jun 21</button>
+            <button class="chip" data-ss-season="2026-09-22">Sep 22</button>
+            <button class="chip" data-ss-season="2026-12-21">Dec 21</button>
+            <button class="chip" id="btn-ss-sweep">▶ Sun Sweep</button>
+          </div>
+        </div>
+
+        <!-- 3D Ride-Along Transit HUD -->
+        <div id="ride-hud" class="floating-hud ride-hud" hidden>
+          <div class="fhud-head">
+            <span class="walk-hud-dot"></span>
+            <strong id="ride-hud-title">Riding Transit</strong>
+            <button id="btn-exit-ride" class="chip">✕ Exit Ride</button>
+          </div>
+          <div class="chip-row" id="ride-switch-row">
+            <button class="chip" data-ride-layer="hblr">HBLR</button>
+            <button class="chip" data-ride-layer="path">PATH Tube</button>
+            <button class="chip" data-ride-layer="bus">Bus 126</button>
+            <button class="chip" data-ride-layer="ferries">NY Ferry</button>
+          </div>
         </div>
 
         <!-- 3D Hover Tooltip -->
@@ -216,9 +272,33 @@
               <div class="check-grid">
                 <label><input type="checkbox" id="chk-sewers" checked /> NHSA Sewers</label>
                 <label><input type="checkbox" id="chk-inlets" /> Inlets &amp; Pumps</label>
+                <label><input type="checkbox" id="chk-water-mains" /> Water Mains</label>
                 <label><input type="checkbox" id="chk-hotspots" /> Flood Streets</label>
                 <label><input type="checkbox" id="chk-tanks" /> Stormwater Tanks</label>
+                <label><input type="checkbox" id="chk-parking-3d" /> ParkMobile &amp; VZ</label>
               </div>
+            </div>
+
+            <div class="ctrl-group">
+              <div class="ctrl-head">
+                <span class="ctrl-label">Sun, Moon &amp; Shadows</span>
+                <label class="switch">
+                  <input type="checkbox" id="chk-shadows" checked />
+                  <span>Shadows</span>
+                </label>
+              </div>
+              <label class="slider-row">
+                <span>Sky Clock</span>
+                <input type="range" id="rng-sky-hour" min="5" max="23" step="0.25" value="14.5" />
+                <output id="out-sky-hour">2:30 PM</output>
+              </label>
+              <div class="chip-row">
+                <button class="chip active" data-sky-date="2026-06-21">Jun 21</button>
+                <button class="chip" data-sky-date="2026-09-22">Sep 22</button>
+                <button class="chip" data-sky-date="2026-12-21">Dec 21</button>
+                <button class="chip" id="btn-sky-sweep">▶ Sweep</button>
+              </div>
+              <div id="sky-meta-line" class="hint-text mono" style="font-size:10.5px">Sun 58° · Moon Waxing</div>
             </div>
 
             <div class="ctrl-group">
@@ -232,7 +312,10 @@
               <div class="transit-sim-bar">
                 <button class="chip" id="btn-transit-pause">⏸ Pause</button>
                 <button class="chip" id="btn-transit-speed">1× Speed</button>
+                <button class="chip" data-ride-layer="ferries">⛴ Ride Ferry</button>
+                <button class="chip" data-ride-layer="path">🚇 PATH</button>
               </div>
+              <div id="citibike-live-status" class="hint-text" style="font-size:10.5px">Citi Bike GBFS: connecting…</div>
               <div class="check-grid">
                 <label><input type="checkbox" id="chk-hblr" checked /> <i class="dot" style="--c:#06b6d4"></i> HBLR Light Rail</label>
                 <label><input type="checkbox" id="chk-rail" checked /> <i class="dot" style="--c:#f59e0b"></i> NJT Rail</label>
@@ -286,7 +369,18 @@
             </div>
 
             <div class="ctrl-group">
-              <div class="ctrl-label">Viewpoint, Transit &amp; Lighting</div>
+              <div class="ctrl-label">Street Sky Clock, View &amp; Transit</div>
+              <label class="slider-row">
+                <span>Sun Time</span>
+                <input type="range" id="rng-walk-hour" min="5" max="23" step="0.25" value="14.5" />
+                <output id="out-walk-hour">2:30 PM</output>
+              </label>
+              <div class="chip-row">
+                <button class="chip active" data-walk-date="2026-06-21">Summer</button>
+                <button class="chip" data-walk-date="2026-12-21">Winter</button>
+                <button class="chip" data-walk-hour="19.3">Golden Hr</button>
+                <button class="chip" data-walk-hour="21.5">Night</button>
+              </div>
               <div class="check-grid">
                 <label><input type="checkbox" id="chk-walk-elev" /> Elevated (28 ft)</label>
                 <label><input type="checkbox" id="chk-walk-dusk" /> Dusk Glow</label>
@@ -358,6 +452,26 @@
         <button id="btn-mobile-orbit" class="fab-pill" title="Toggle 1-finger Pan vs Orbit">↻ Orbit</button>
       </div>
 
+      <!-- Guided 14-Stop Mile Square Tour Floating Card -->
+      <div id="tour-card" class="tour-card" hidden>
+        <div class="tour-head">
+          <div>
+            <div id="tour-kicker" class="insp-kicker">STOP 1 · TOPOGRAPHY</div>
+            <strong id="tour-title">Mile Square Overview</strong>
+          </div>
+          <div class="tour-head-right">
+            <span id="tour-progress" class="badge inferred">1 / 14</span>
+            <button id="btn-tour-close" class="collapse-btn" title="Exit Tour">×</button>
+          </div>
+        </div>
+        <p id="tour-desc" class="tour-desc"></p>
+        <div class="tour-actions">
+          <button id="btn-tour-prev" class="chip">◀ Prev</button>
+          <button id="btn-tour-auto" class="chip">▶ Auto</button>
+          <button id="btn-tour-next" class="primary-btn" style="padding:5px 12px;flex:0 0 auto">Next Stop ▶</button>
+        </div>
+      </div>
+
       <!-- Bottom Landmark Camera Presets Bar -->
       <div id="landmarks-bar" class="landmarks-bar" aria-label="Hoboken landmarks"></div>
 
@@ -387,6 +501,15 @@
         <button id="btn-close-evidence" class="collapse-btn">×</button>
       </div>
       <div id="evidence-body" class="modal-body"></div>
+    </dialog>
+
+    <!-- Civic Studios Modal (Find a Tree, Parking & VZ, Every Lot, Postcards) -->
+    <dialog id="civic-dialog" class="modal-dialog modal-wide">
+      <div class="modal-header">
+        <h2 id="civic-dialog-title">Open Hoboken Civic Studios</h2>
+        <button id="btn-close-civic" class="collapse-btn">×</button>
+      </div>
+      <div id="civic-body" class="modal-body"></div>
     </dialog>
   </div>
 

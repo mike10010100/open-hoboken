@@ -49,7 +49,7 @@ function formatAbfe(val) {
 }
 
 export class Inspector {
-  constructor({ onJump2D, onFly3D, onWalkBuilding, onVerifyBuilding, onVerifyParcel, getEvidenceForBuilding, getEvidenceForParcel }) {
+  constructor({ onJump2D, onFly3D, onWalkBuilding, onWalkTree, onShadowStudy, onRideVehicle, onVerifyBuilding, onVerifyParcel, getEvidenceForBuilding, getEvidenceForParcel }) {
     this.el = document.getElementById('inspector');
     this.kickerEl = document.getElementById('insp-kicker');
     this.titleEl = document.getElementById('insp-title');
@@ -57,6 +57,9 @@ export class Inspector {
     this.onJump2D = onJump2D;
     this.onFly3D = onFly3D;
     this.onWalkBuilding = onWalkBuilding;
+    this.onWalkTree = onWalkTree;
+    this.onShadowStudy = onShadowStudy;
+    this.onRideVehicle = onRideVehicle;
     this.onVerifyBuilding = onVerifyBuilding;
     this.onVerifyParcel = onVerifyParcel;
     this.getEvidenceForBuilding = getEvidenceForBuilding;
@@ -154,6 +157,13 @@ export class Inspector {
         <div class="kv-v mono" style="font-size:12px">${roofSwatch}${b.ndvi != null ? ` · NDVI ${b.ndvi}` : ''}</div>
       </div>
 
+      ${b.lsl ? `
+        <div class="kv-card">
+          <div class="kv-k">Water Service Line (2023 Main / Property)</div>
+          <div class="kv-v" style="font-size:12.5px;color:${/lead/i.test(b.lsl) && !/nonlead|not lead/i.test(b.lsl) ? '#fca5a5' : '#86efac'}">${esc(b.lsl)}</div>
+        </div>
+      ` : ''}
+
       ${this._renderInlineEvidence(evRecords)}
 
       ${b.shops && b.shops.length ? `
@@ -163,15 +173,19 @@ export class Inspector {
 
       <div class="insp-actions">
         <button class="primary-btn" id="btn-insp-walk">Walk This Block →</button>
-        <button class="primary-btn" id="btn-insp-2d" style="background:rgba(30,41,59,0.92);border:1px solid rgba(148,163,184,0.35)">1930–2025 →</button>
+        <button class="primary-btn" id="btn-insp-shadow" style="background:linear-gradient(180deg,#d97706,#b45309)">☀ Shadow Study</button>
       </div>
       <div class="insp-actions">
-        <button class="secondary-btn" id="btn-insp-verify">✓ Verify / Submit Evidence</button>
+        <button class="primary-btn" id="btn-insp-2d" style="background:rgba(30,41,59,0.92);border:1px solid rgba(148,163,184,0.35)">1930–2025 Swipe →</button>
+        <button class="secondary-btn" id="btn-insp-verify">✓ Verify / Evidence</button>
       </div>
     `;
 
     this.bodyEl.querySelector('#btn-insp-walk').addEventListener('click', () => {
       this.onWalkBuilding?.(b);
+    });
+    this.bodyEl.querySelector('#btn-insp-shadow').addEventListener('click', () => {
+      this.onShadowStudy?.(b);
     });
     this.bodyEl.querySelector('#btn-insp-2d').addEventListener('click', () => {
       this.onJump2D?.(b.lon, b.lat);
@@ -210,6 +224,12 @@ export class Inspector {
         <div class="kv-v">${esc(clsText)}</div>
         ${p.bldg_desc ? `<div class="hint-text" style="margin-top:3px">MOD-IV Desc: ${esc(p.bldg_desc)}</div>` : ''}
       </div>
+      ${p.lsl ? `
+        <div class="kv-card">
+          <div class="kv-k">Water Service Line (2023 Main / Property)</div>
+          <div class="kv-v" style="font-size:12.5px">${esc(p.lsl)}</div>
+        </div>
+      ` : ''}
       ${this._renderInlineEvidence(evRecords)}
       <div class="insp-actions">
         <button class="primary-btn" id="btn-insp-3d">Fly to Parcel in 3D City →</button>
@@ -260,10 +280,20 @@ export class Inspector {
     this.el.hidden = false;
     this.kickerEl.textContent = kind;
     this.titleEl.textContent = st.name;
+    const live = st.live;
     this.bodyEl.innerHTML = `
       <div class="badge-row">
         <span class="badge measured">NJ Transit / City GIS</span>
+        ${live ? `<span class="badge measured">🟢 Live Citi Bike GBFS</span>` : ''}
       </div>
+      ${live ? `
+        <div class="kv-grid">
+          <div class="kv-card"><div class="kv-k">Classic Bikes</div><div class="kv-v mono">${live.classic}</div></div>
+          <div class="kv-card"><div class="kv-k">E-Bikes Ready</div><div class="kv-v mono" style="color:#38bdf8">${live.ebikes}</div></div>
+          <div class="kv-card"><div class="kv-k">Open Docks</div><div class="kv-v mono">${live.docks}</div></div>
+          <div class="kv-card"><div class="kv-k">Updated</div><div class="kv-v mono">${live.updatedAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</div></div>
+        </div>
+      ` : ''}
       <div class="kv-grid">
         <div class="kv-card"><div class="kv-k">Elevation</div><div class="kv-v mono">${st.z} ft NAVD88</div></div>
         ${st.docks ? `<div class="kv-card"><div class="kv-k">Citi Bike Docks</div><div class="kv-v mono">${st.docks}</div></div>` : ''}
@@ -289,9 +319,46 @@ export class Inspector {
         <div class="kv-card"><div class="kv-k">Cruise Speed</div><div class="kv-v mono">~${v.speedMph} mph</div></div>
         <div class="kv-card"><div class="kv-k">Status</div><div class="kv-v">Animated Schedule</div></div>
       </div>
+      <div class="insp-actions">
+        <button class="primary-btn" id="btn-insp-ride">🚆 Ride This Vehicle in 3D →</button>
+      </div>
       <p class="hint-text">
         Vehicle motion illustrates Hoboken's multi-modal transit corridors along measured GIS alignments (not live GPS/GTFS-RT telemetry).
       </p>
     `;
+    this.bodyEl.querySelector('#btn-insp-ride')?.addEventListener('click', () => {
+      this.onRideVehicle?.(v);
+    });
+  }
+
+  showTree(t) {
+    this.lastBuilding = null;
+    this.el.hidden = false;
+    this.kickerEl.textContent = t.park ? `PARK TREE · ${t.park}` : 'HOBOKEN STREET TREE';
+    this.titleEl.textContent = t.sp ? t.sp.replace(/\b\w/g, (c) => c.toUpperCase()) : 'Street Tree';
+    this.bodyEl.innerHTML = `
+      <div class="badge-row">
+        <span class="badge measured">2023 Hoboken Tree Inventory</span>
+        ${t.cond ? `<span class="badge ${t.cond === 'Good' ? 'measured' : 'warn'}">${esc(t.cond)} Health</span>` : ''}
+      </div>
+      <div class="kv-grid">
+        <div class="kv-card"><div class="kv-k">Trunk DBH</div><div class="kv-v mono">${t.dbh}"</div></div>
+        <div class="kv-card"><div class="kv-k">Est. Height</div><div class="kv-v mono">${t.h} ft</div></div>
+        <div class="kv-card"><div class="kv-k">Crown Width</div><div class="kv-v mono">${t.cw} ft</div></div>
+        <div class="kv-card"><div class="kv-k">Ground Elev</div><div class="kv-v mono">${t.gz} ft NAVD88</div></div>
+        <div class="kv-card"><div class="kv-k">Tag #</div><div class="kv-v mono">${esc(t.tag || '—')}</div></div>
+        <div class="kv-card"><div class="kv-k">Planted</div><div class="kv-v mono">${esc(t.yr || '—')}</div></div>
+      </div>
+      <div class="kv-card">
+        <div class="kv-k">Location</div>
+        <div class="kv-v">${esc(t.park || t.addr || t.street || 'Hoboken Right-of-Way')}</div>
+      </div>
+      <div class="insp-actions">
+        <button class="primary-btn" id="btn-insp-walk-tree">Walk to This Tree →</button>
+      </div>
+    `;
+    this.bodyEl.querySelector('#btn-insp-walk-tree')?.addEventListener('click', () => {
+      this.onWalkTree?.(t);
+    });
   }
 }
