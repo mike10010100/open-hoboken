@@ -733,11 +733,55 @@ def build_buildings(parcel_polys, parcel_records, parcel_tree, pois, osm_bldgs, 
             and (date_conflict or overbuild_detected or c["fp_src"] in ("osm_supplement", "overture_2026"))
         )
 
-        if lidar_epoch == "lidar_2026" and lidar_h is not None:
-            h_ft = min(520.0, lidar_h)
-            peak_ft = min(550.0, max(h_ft, (pz - gz) if pz is not None else h_ft))
-            h_src = "lidar_2026"
-            date_conflict = False
+        if lidar_epoch == "lidar_2026":
+            if yr_built and yr_built > lidar_year:
+                # Post-2023 construction: do NOT silently clear date_conflict if LiDAR predates construction
+                if ov_h is not None and (lidar_h is None or ov_h >= lidar_h + 10.0):
+                    h_ft = max(10.0, min(520.0, ov_h))
+                    peak_ft = h_ft
+                    h_src = "overture_2026"
+                    date_conflict = False
+                elif osm_h is not None and (lidar_h is None or osm_h >= lidar_h + 10.0):
+                    h_ft = max(10.0, min(520.0, osm_h))
+                    peak_ft = h_ft
+                    h_src = "osm_height"
+                    date_conflict = False
+                elif lidar_h is not None:
+                    h_ft = min(520.0, lidar_h)
+                    peak_ft = min(550.0, max(h_ft, (pz - gz) if pz is not None else h_ft))
+                    h_src = "lidar_2026"
+                    date_conflict = True
+                elif p_rec and p_rec.get("units") and p_rec["units"] >= 4 and poly.area >= 1400.0:
+                    est_stories = max(2, min(14, round((p_rec["units"] * 1150.0) / max(poly.area * 0.78, 1.0))))
+                    h_ft = est_stories * 11.5
+                    peak_ft = h_ft
+                    h_src = "units_inferred"
+                else:
+                    h_ft = 34.0
+                    peak_ft = 34.0
+                    h_src = "estimated_default"
+            elif lidar_h is not None:
+                h_ft = min(520.0, lidar_h)
+                peak_ft = min(550.0, max(h_ft, (pz - gz) if pz is not None else h_ft))
+                h_src = "lidar_2026"
+                date_conflict = False
+            elif ov_h is not None:
+                h_ft = max(10.0, min(520.0, ov_h))
+                peak_ft = h_ft
+                h_src = "overture_2026"
+            elif osm_h is not None:
+                h_ft = max(10.0, min(520.0, osm_h))
+                peak_ft = h_ft
+                h_src = "osm_height"
+            elif p_rec and p_rec.get("units") and p_rec["units"] >= 4 and poly.area >= 1400.0:
+                est_stories = max(2, min(14, round((p_rec["units"] * 1150.0) / max(poly.area * 0.78, 1.0))))
+                h_ft = est_stories * 11.5
+                peak_ft = h_ft
+                h_src = "units_inferred"
+            else:
+                h_ft = 34.0
+                peak_ft = 34.0
+                h_src = "estimated_default"
         elif post2014_needs_modern and (ov_h is not None or osm_h is not None):
             # Upgrade post-2014 / redeveloped building to Overture 2026-12-16.0 (or higher OSM floor count)
             if ov_h is not None and (osm_h is None or ov_h >= osm_h * 0.85):
@@ -1953,14 +1997,19 @@ def build_evidence(bldg_payload, dem, l_min_e, l_max_n, cell_ft):
             lx, ly = r1(e - ORIGIN_E), r1(n - ORIGIN_N)
             gz = r1(sample_grid(dem, e, n, l_min_e, l_max_n, cell_ft, 10.0))
 
-            # Auto-link nearest building (within 180 ft) or exact block-lot match
+            # Auto-link by explicit building_id, exact block-lot match (nearest if multiple), or nearest building within 180 ft
             linked_b = None
-            target_bl = (place.get("bl") or "").strip()
-            if target_bl:
+            target_bid = (place.get("building_id") or "").strip()
+            if target_bid:
                 for b in buildings:
-                    if b.get("bl") == target_bl:
+                    if b.get("id") == target_bid:
                         linked_b = b
                         break
+            target_bl = (place.get("bl") or "").strip()
+            if linked_b is None and target_bl:
+                bl_matches = [b for b in buildings if b.get("bl") == target_bl]
+                if bl_matches:
+                    linked_b = min(bl_matches, key=lambda b: math.hypot(b["cx"] - lx, b["cy"] - ly))
             if linked_b is None:
                 best_d = 180.0
                 for b in buildings:
@@ -1976,7 +2025,7 @@ def build_evidence(bldg_payload, dem, l_min_e, l_max_n, cell_ft):
                     "name": place.get("name") or "",
                     "address": place.get("address") or (linked_b.get("addr") if linked_b else ""),
                     "bl": target_bl or (linked_b.get("bl") if linked_b else ""),
-                    "building_id": place.get("building_id") or (linked_b["id"] if linked_b else ""),
+                    "building_id": linked_b["id"] if linked_b else target_bid,
                     "lon": r6(lon),
                     "lat": r6(lat),
                     "x": lx,

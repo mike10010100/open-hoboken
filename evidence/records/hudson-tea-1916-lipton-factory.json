@@ -1,0 +1,18 @@
+{
+  "id": "hudson-tea-1916-lipton-factory",
+  "category": "land_use_change",
+  "place": {
+    "name": "Hudson Tea Building (1916 Lipton Tea Factory)",
+    "address": "1500 Washington Street / 1500 Hudson Street, Hoboken, NJ 07030",
+    "bl": "268.01-2",
+    "building_id": "hob-3223",
+    "lon": -74.025554,
+    "lat": 40.754952
+  },
+  "observation_date": "1916-01-01",
+  "source": "City of Hoboken GIS / NJ MOD-IV Tax Records & Hoboken Historical Archive",
+  "source_url": "https://www.hobokennj.gov/",
+  "detail": "Historic 1916 reinforced-concrete industrial plant built for the Thomas J. Lipton Company and adaptively reused into residential lofts (1500 Washington St, bl 268.01-2, hob-3223, 278 units, 179.6 ft AGL / 190.4 ft peak; and 1500 Hudson St, bl 268.01-3, hob-3229, 247 units, 179.6 ft AGL / 189.7 ft peak, ground-floor Choc O Pain cafe) on ~9 ft NAVD88 grade in I-1 (W). Distinct from the later 2012 annex at 1450 Washington St (bl 269.02-1, ~70.3–137.7 ft across podium/tower footprints) and 2017 annex at 1400 Hudson St (bl 269.03-1, ~73.8–137.9 ft).",
+  "measured_height_ft": 179.6,
+  "limits": "Separates the 1916 factory massing from the 2012 and 2017 adjacent residential blocks using MOD-IV year-built records; exact adaptive-reuse conversion phasing and interior loft floorplans are not itemized."
+}

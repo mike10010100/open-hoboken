@@ -1,0 +1,17 @@
+{
+  "id": "pier-a-park-and-east-gazebo",
+  "category": "land_use_change",
+  "place": {
+    "name": "Pier A Park & East Waterfront Gazebo",
+    "address": "101 Sinatra Drive / Pier A East, Hoboken, NJ 07030",
+    "bl": "231.05-3.02",
+    "lon": -74.025042,
+    "lat": 40.73699
+  },
+  "observation_date": "1999-01-01",
+  "source": "City of Hoboken Waterfront Parks GIS / USGS 2026 QL1 LiDAR & NJOGIS Historical Aerials (1977 vs. 2025)",
+  "source_url": "https://www.hobokennj.gov/",
+  "detail": "Former transatlantic Holland-America Line steamship pier (1882–1963 shipping era) redeveloped into a public waterfront pier park opening in 1999 (parcels bl 231.05-3.01 at 101 Sinatra Dr and bl 231.05-3.02 at Pier A East, RPA zone, Class 15C public property). Municipal GIS records a 12.2 ft NAVD88 pier deck elevation and four open promenade pavilions; 2026 QL1 LiDAR measures the East Waterfront Gazebo (osm-96) at 16.0 ft primary roof height and 23.2 ft cupola/finial peak.",
+  "measured_height_ft": 16.0,
+  "limits": "Documents public pier conversion, GIS deck elevation, and 2026 LiDAR roof (16.0 ft) vs. cupola peak (23.2 ft) height of the open-air east gazebo; subsurface marine piling condition and seasonal event programming are not tracked."
+}

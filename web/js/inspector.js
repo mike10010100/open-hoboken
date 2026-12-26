@@ -1,4 +1,5 @@
 /** Right-hand feature inspector with explicit measured vs. inferred provenance badges. */
+import { getHeroLandmarkMeta } from './heroLandmarks.js';
 
 const PROP_CLASS_LABELS = {
   '1': 'Vacant Land',
@@ -118,10 +119,12 @@ export class Inspector {
       : 'Not sampled';
 
     const evRecords = this.getEvidenceForBuilding?.(b) || [];
+    const heroMeta = getHeroLandmarkMeta(b);
     const badges = [
       `<span class="badge ${b.fp_src === 'hoboken_gis' ? 'measured' : 'inferred'}">${esc(fpLabel)}</span>`,
       `<span class="badge ${hKind}">${esc(hLabel)}</span>`,
     ];
+    if (heroMeta) badges.push('<span class="badge inferred">Illustrated · Bespoke 3D Hero Model</span>');
     if (evRecords.length) badges.push(`<span class="badge measured">✓ ${evRecords.length} Verified Note${evRecords.length > 1 ? 's' : ''}</span>`);
     if (b.rgb) badges.push('<span class="badge inferred">2025 Aerial Roof RGB</span>');
     if (b.gr) badges.push('<span class="badge measured">Green Roof / High NDVI</span>');
@@ -161,6 +164,14 @@ export class Inspector {
         <div class="kv-card">
           <div class="kv-k">Water Service Line (2023 Main / Property)</div>
           <div class="kv-v" style="font-size:12.5px;color:${/lead/i.test(b.lsl) && !/nonlead|not lead/i.test(b.lsl) ? '#fca5a5' : '#86efac'}">${esc(b.lsl)}</div>
+        </div>
+      ` : ''}
+
+      ${heroMeta ? `
+        <div class="kv-card" style="border-color:rgba(56,189,248,0.38)">
+          <div class="kv-k">Illustrated 3D Hero Landmark</div>
+          <div class="kv-v" style="font-size:12.5px">${esc(heroMeta.title)}</div>
+          <div class="hint-text" style="margin-top:3px">${esc(heroMeta.summary)} Architectural ornaments (cupolas, trusses, gables, balconies) are procedural 3D illustrations anchored to the measured GIS/LiDAR metrics above.</div>
         </div>
       ` : ''}
 
@@ -230,6 +241,7 @@ export class Inspector {
           <div class="kv-v" style="font-size:12.5px">${esc(p.lsl)}</div>
         </div>
       ` : ''}
+
       ${this._renderInlineEvidence(evRecords)}
       <div class="insp-actions">
         <button class="primary-btn" id="btn-insp-3d">Fly to Parcel in 3D City →</button>

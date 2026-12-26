@@ -1,0 +1,19 @@
+{
+  "id": "aj-demarest-middle-school-bloomfield",
+  "category": "historic",
+  "place": {
+    "name": "A. J. Demarest School (400 Bloomfield Street)",
+    "address": "400 Bloomfield Street (158 Fourth Street), Hoboken, NJ 07030",
+    "bl": "191-1",
+    "building_id": "hob-1884",
+    "lon": -74.030925,
+    "lat": 40.741816
+  },
+  "observation_date": "1911-10-19",
+  "source": "City of Hoboken GIS / NJ MOD-IV Tax Records & Hoboken Historical Museum",
+  "source_url": "https://www.hobokenmuseum.org/",
+  "detail": "Civic brick public school dedicated on October 19, 1911 adjacent to Church Square Park (bl 191-1, hob-1884, 400 Bloomfield St / 158 Fourth St, R-1 zone, MOD-IV Class 15A public school). OpenStreetMap records 4 levels, and 2026 QL1 LiDAR measures a 72.3 ft roof height (72.8 ft peak) above a 12.3 ft NAVD88 grade.",
+  "measured_height_ft": 72.3,
+  "measured_floors": 4,
+  "limits": "Documents 1911 dedication date, municipal parcel class, and exterior LiDAR height; current school district grade assignments and interior renovations are not itemized."
+}

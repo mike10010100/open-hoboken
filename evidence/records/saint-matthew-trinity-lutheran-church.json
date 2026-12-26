@@ -1,0 +1,18 @@
+{
+  "id": "saint-matthew-trinity-lutheran-church",
+  "category": "historic",
+  "place": {
+    "name": "Saint Matthew Trinity Lutheran Church",
+    "address": "734 Hudson Street, Hoboken, NJ 07030",
+    "bl": "218-12",
+    "building_id": "hob-833",
+    "lon": -74.027549,
+    "lat": 40.745741
+  },
+  "observation_date": "1878-01-01",
+  "source": "City of Hoboken Historic Preservation / GIS & Congregation Historical Archive",
+  "source_url": "https://www.hobokennj.gov/departments/historic-preservation",
+  "detail": "Historic sanctuary built in 1878 at 8th and Hudson Streets in Historic District H2-O (bl 218-12, hob-833, R-1 zone, MOD-IV Class 15D church property). Positioned on the eastern slope toward Castle Point at 30.7 ft NAVD88 grade, with a 57.4 ft main roof and 90.9 ft 2026 QL1 LiDAR-measured steeple peak.",
+  "measured_height_ft": 57.4,
+  "limits": "Documents sanctuary construction year, historic overlay, and exterior LiDAR elevation; stained glass restoration phases and interior sanctuary acoustics are not recorded."
+}

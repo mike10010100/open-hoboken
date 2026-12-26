@@ -1,0 +1,18 @@
+{
+  "id": "washington-st-1000-1036-uptown-storefronts",
+  "category": "streetscape",
+  "place": {
+    "name": "1000–1036 Washington Street Uptown Storefronts",
+    "address": "1000-1036 Washington Street, Hoboken, NJ 07030",
+    "bl": "209-33",
+    "building_id": "hob-4021",
+    "lon": -74.027728,
+    "lat": 40.748786
+  },
+  "observation_date": "2025-04-01",
+  "source": "City of Hoboken GIS / NJ MOD-IV Tax Records & OpenStreetMap Contributors",
+  "source_url": "https://www.openstreetmap.org/",
+  "detail": "Uptown Washington Street commercial-residential blockfront (C-3 zone, Historic District H1-O, ~16.6–18.7 ft NAVD88 grade) spanning 1000 Washington St (bl 209-34, hob-4029, 57.5 ft AGL, 7 units, Better Life Pharmacy), 1002 Washington St (bl 209-33, hob-4021, yr 1901, 51.3 ft AGL, 3 units, Bwè Kafe & Yash Liquors), and 1036 Washington St (bl 209-19, hob-3817, 53.4 ft AGL, 5 units, Sorellina).",
+  "measured_height_ft": 51.3,
+  "limits": "Combines municipal tax parcel records, LiDAR heights, and OSM ground-floor business tags; individual tenant opening dates and interior unit configurations are not recorded."
+}

@@ -1,0 +1,18 @@
+{
+  "id": "hoboken-public-library-church-square",
+  "category": "historic",
+  "place": {
+    "name": "Hoboken Free Public Library & Church Square Park",
+    "address": "500 Park Avenue (250 Fifth Street), Hoboken, NJ 07030",
+    "bl": "167-24",
+    "building_id": "hob-1642",
+    "lon": -74.032268,
+    "lat": 40.742912
+  },
+  "observation_date": "1897-01-01",
+  "source": "National Register of Historic Places (2015) & City of Hoboken GIS",
+  "source_url": "https://www.hobokennj.gov/departments/historic-preservation",
+  "detail": "Italian Renaissance Revival civic library and former Manual Training School completed in 1897 by architect Albert Beyer facing Church Square Park (bl 167-24, 250 Fifth St / 500 Park Ave, MOD-IV Class 15C public property, hob-1642). Built of Indiana limestone, yellow brick, and terracotta with a central dome; 2026 QL1 LiDAR measures 67.5 ft roof height and 83.0 ft dome peak above a low 3.8 ft NAVD88 grade.",
+  "measured_height_ft": 67.5,
+  "limits": "Establishes 1897 architectural provenance, NRHP status, and LiDAR massing; recent interior accessibility renovations and branch programming schedules are not detailed."
+}

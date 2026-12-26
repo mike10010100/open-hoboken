@@ -1,7 +1,53 @@
 {
   "schema_version": 1,
-  "count": 8,
+  "count": 25,
   "records": [
+    {
+      "id": "aj-demarest-middle-school-bloomfield",
+      "category": "historic",
+      "place": {
+        "name": "A. J. Demarest School (400 Bloomfield Street)",
+        "address": "400 Bloomfield Street (158 Fourth Street), Hoboken, NJ 07030",
+        "bl": "191-1",
+        "building_id": "hob-1884",
+        "lon": -74.030925,
+        "lat": 40.741816,
+        "x": 596.6,
+        "y": -1714.0,
+        "gz": 12.5
+      },
+      "observation_date": "1911-10-19",
+      "source": "City of Hoboken GIS / NJ MOD-IV Tax Records & Hoboken Historical Museum",
+      "source_url": "https://www.hobokenmuseum.org/",
+      "detail": "Civic brick public school dedicated on October 19, 1911 adjacent to Church Square Park (bl 191-1, hob-1884, 400 Bloomfield St / 158 Fourth St, R-1 zone, MOD-IV Class 15A public school). OpenStreetMap records 4 levels, and 2026 QL1 LiDAR measures a 72.3 ft roof height (72.8 ft peak) above a 12.3 ft NAVD88 grade.",
+      "limits": "Documents 1911 dedication date, municipal parcel class, and exterior LiDAR height; current school district grade assignments and interior renovations are not itemized.",
+      "measured_height_ft": 72.3,
+      "measured_floors": 4,
+      "file": "evidence/records/aj-demarest-middle-school-bloomfield.json"
+    },
+    {
+      "id": "castle-point-terrace-h3-district",
+      "category": "historic",
+      "place": {
+        "name": "Castle Point Terrace Historic District (H3-O)",
+        "address": "800-809 Castle Point Terrace, Hoboken, NJ 07030",
+        "bl": "237-23",
+        "building_id": "hob-823",
+        "lon": -74.026388,
+        "lat": 40.745794,
+        "x": 1845.9,
+        "y": -258.0,
+        "gz": 57.4
+      },
+      "observation_date": "1900-01-01",
+      "source": "City of Hoboken Historic Preservation / GIS & NJ MOD-IV Tax Records",
+      "source_url": "https://www.hobokennj.gov/departments/historic-preservation",
+      "detail": "Turn-of-the-century residential enclave (Historic District H3-O, R-CP / UD zones) perched along the Castle Point serpentinite bluff. Across 100 H3-O buildings in municipal GIS (median MOD-IV year 1901), grades climb sharply from ~40 ft on Hudson St to 57\u201381 ft NAVD88 on Castle Point Terrace; representative 800 Castle Point Terrace (bl 237-23, hob-823, yr 1900) measures 41.9 ft AGL (44.3 ft peak) atop a 57.4 ft NAVD88 grade.",
+      "limits": "Summarizes H3-O district parcel age distribution, bluff topography, and representative building height; individual carriage-house alterations and private interior layouts are not detailed.",
+      "measured_height_ft": 41.9,
+      "measured_floors": null,
+      "file": "evidence/records/castle-point-terrace-h3-district.json"
+    },
     {
       "id": "edwin-a-stevens-hall-1870",
       "category": "historic",
@@ -72,6 +118,75 @@
       "file": "evidence/records/hoboken-city-hall-1883.json"
     },
     {
+      "id": "hoboken-fire-engine-3-jefferson",
+      "category": "historic",
+      "place": {
+        "name": "Hoboken Fire Department Engine Company No. 3",
+        "address": "201 Jefferson Street, Hoboken, NJ 07030",
+        "bl": "40-1",
+        "building_id": "hob-2346",
+        "lon": -74.037602,
+        "lat": 40.740118,
+        "x": -1250.2,
+        "y": -2342.3,
+        "gz": 4.6
+      },
+      "observation_date": "1915-01-01",
+      "source": "City of Hoboken GIS / Municipal Historic Records & OpenStreetMap Contributors",
+      "source_url": "https://www.hobokennj.gov/",
+      "detail": "Historic municipal firehouse and Hoboken Fire Department Headquarters built in 1915 in Italian Villa style by architects Fagan & Briscoe (bl 40-1, hob-2346, R-2 zone, MOD-IV Class 15C public property). Located in Hoboken's low-lying western flood basin at 4.6 ft NAVD88 grade, with 2026 QL1 LiDAR measuring a 49.5 ft main roof height and 75.9 ft hose-drying tower peak.",
+      "limits": "Documents firehouse construction year, architectural attribution, and LiDAR tower elevation; active apparatus deployment and flood-proofing retrofits are not logged.",
+      "measured_height_ft": 49.5,
+      "measured_floors": null,
+      "file": "evidence/records/hoboken-fire-engine-3-jefferson.json"
+    },
+    {
+      "id": "hoboken-post-office-1931",
+      "category": "historic",
+      "place": {
+        "name": "Hoboken Main Post Office (Frank Sinatra Post Office)",
+        "address": "89 River Street, Hoboken, NJ 07030",
+        "bl": "231.01-1",
+        "building_id": "hob-3020",
+        "lon": -74.028437,
+        "lat": 40.736704,
+        "x": 1296.0,
+        "y": -3572.6,
+        "gz": 9.0
+      },
+      "observation_date": "1931-01-01",
+      "source": "City of Hoboken GIS / Historic Preservation & U.S. Treasury Supervising Architect Records",
+      "source_url": "https://www.hobokennj.gov/departments/historic-preservation",
+      "detail": "Beaux-Arts and Art Deco federal post office constructed 1930\u20131931 under Supervising Architect James A. Wetmore near Hoboken Terminal (bl 231.01-1, hob-3020, Historic District H1-O, C-1 zone). 2026 QL1 LiDAR measures a 49.0 ft roof height (52.7 ft peak) atop an 8.5 ft NAVD88 grade; mapped in OpenStreetMap as an active USPS facility.",
+      "limits": "Documents federal construction period, municipal historic district overlay, and exterior LiDAR height; interior lobby murals, postal sorting operations, and pre-1930 site structures are not itemized.",
+      "measured_height_ft": 49.0,
+      "measured_floors": null,
+      "file": "evidence/records/hoboken-post-office-1931.json"
+    },
+    {
+      "id": "hoboken-public-library-church-square",
+      "category": "historic",
+      "place": {
+        "name": "Hoboken Free Public Library & Church Square Park",
+        "address": "500 Park Avenue (250 Fifth Street), Hoboken, NJ 07030",
+        "bl": "167-24",
+        "building_id": "hob-1642",
+        "lon": -74.032268,
+        "lat": 40.742912,
+        "x": 222.3,
+        "y": -1316.7,
+        "gz": 3.8
+      },
+      "observation_date": "1897-01-01",
+      "source": "National Register of Historic Places (2015) & City of Hoboken GIS",
+      "source_url": "https://www.hobokennj.gov/departments/historic-preservation",
+      "detail": "Italian Renaissance Revival civic library and former Manual Training School completed in 1897 by architect Albert Beyer facing Church Square Park (bl 167-24, 250 Fifth St / 500 Park Ave, MOD-IV Class 15C public property, hob-1642). Built of Indiana limestone, yellow brick, and terracotta with a central dome; 2026 QL1 LiDAR measures 67.5 ft roof height and 83.0 ft dome peak above a low 3.8 ft NAVD88 grade.",
+      "limits": "Establishes 1897 architectural provenance, NRHP status, and LiDAR massing; recent interior accessibility renovations and branch programming schedules are not detailed.",
+      "measured_height_ft": 67.5,
+      "measured_floors": null,
+      "file": "evidence/records/hoboken-public-library-church-square.json"
+    },
+    {
       "id": "hoboken-terminal-1907",
       "category": "verification",
       "place": {
@@ -93,6 +208,29 @@
       "measured_height_ft": null,
       "measured_floors": null,
       "file": "evidence/records/hoboken-terminal-1907.json"
+    },
+    {
+      "id": "hudson-tea-1916-lipton-factory",
+      "category": "land_use_change",
+      "place": {
+        "name": "Hudson Tea Building (1916 Lipton Tea Factory)",
+        "address": "1500 Washington Street / 1500 Hudson Street, Hoboken, NJ 07030",
+        "bl": "268.01-2",
+        "building_id": "hob-3223",
+        "lon": -74.025554,
+        "lat": 40.754952,
+        "x": 2058.9,
+        "y": 3079.5,
+        "gz": 9.4
+      },
+      "observation_date": "1916-01-01",
+      "source": "City of Hoboken GIS / NJ MOD-IV Tax Records & Hoboken Historical Archive",
+      "source_url": "https://www.hobokennj.gov/",
+      "detail": "Historic 1916 reinforced-concrete industrial plant built for the Thomas J. Lipton Company and adaptively reused into residential lofts (1500 Washington St, bl 268.01-2, hob-3223, 278 units, 179.6 ft AGL / 190.4 ft peak; and 1500 Hudson St, bl 268.01-3, hob-3229, 247 units, 179.6 ft AGL / 189.7 ft peak, ground-floor Choc O Pain cafe) on ~9 ft NAVD88 grade in I-1 (W). Distinct from the later 2012 annex at 1450 Washington St (bl 269.02-1, ~70.3\u2013137.7 ft across podium/tower footprints) and 2017 annex at 1400 Hudson St (bl 269.03-1, ~73.8\u2013137.9 ft).",
+      "limits": "Separates the 1916 factory massing from the 2012 and 2017 adjacent residential blocks using MOD-IV year-built records; exact adaptive-reuse conversion phasing and interior loft floorplans are not itemized.",
+      "measured_height_ft": 179.6,
+      "measured_floors": null,
+      "file": "evidence/records/hudson-tea-1916-lipton-factory.json"
     },
     {
       "id": "maxwell-place-waterfront",
@@ -141,6 +279,98 @@
       "file": "evidence/records/northwest-resiliency-park.json"
     },
     {
+      "id": "pier-a-park-and-east-gazebo",
+      "category": "land_use_change",
+      "place": {
+        "name": "Pier A Park & East Waterfront Gazebo",
+        "address": "101 Sinatra Drive / Pier A East, Hoboken, NJ 07030",
+        "bl": "231.05-3.02",
+        "building_id": "osm-96",
+        "lon": -74.025042,
+        "lat": 40.73699,
+        "x": 2236.2,
+        "y": -3463.3,
+        "gz": 9.1
+      },
+      "observation_date": "1999-01-01",
+      "source": "City of Hoboken Waterfront Parks GIS / USGS 2026 QL1 LiDAR & NJOGIS Historical Aerials (1977 vs. 2025)",
+      "source_url": "https://www.hobokennj.gov/",
+      "detail": "Former transatlantic Holland-America Line steamship pier (1882\u20131963 shipping era) redeveloped into a public waterfront pier park opening in 1999 (parcels bl 231.05-3.01 at 101 Sinatra Dr and bl 231.05-3.02 at Pier A East, RPA zone, Class 15C public property). Municipal GIS records a 12.2 ft NAVD88 pier deck elevation and four open promenade pavilions; 2026 QL1 LiDAR measures the East Waterfront Gazebo (osm-96) at 16.0 ft primary roof height and 23.2 ft cupola/finial peak.",
+      "limits": "Documents public pier conversion, GIS deck elevation, and 2026 LiDAR roof (16.0 ft) vs. cupola peak (23.2 ft) height of the open-air east gazebo; subsurface marine piling condition and seasonal event programming are not tracked.",
+      "measured_height_ft": 16.0,
+      "measured_floors": null,
+      "file": "evidence/records/pier-a-park-and-east-gazebo.json"
+    },
+    {
+      "id": "saint-matthew-trinity-lutheran-church",
+      "category": "historic",
+      "place": {
+        "name": "Saint Matthew Trinity Lutheran Church",
+        "address": "734 Hudson Street, Hoboken, NJ 07030",
+        "bl": "218-12",
+        "building_id": "hob-833",
+        "lon": -74.027549,
+        "lat": 40.745741,
+        "x": 1524.3,
+        "y": -279.1,
+        "gz": 30.6
+      },
+      "observation_date": "1878-01-01",
+      "source": "City of Hoboken Historic Preservation / GIS & Congregation Historical Archive",
+      "source_url": "https://www.hobokennj.gov/departments/historic-preservation",
+      "detail": "Historic sanctuary built in 1878 at 8th and Hudson Streets in Historic District H2-O (bl 218-12, hob-833, R-1 zone, MOD-IV Class 15D church property). Positioned on the eastern slope toward Castle Point at 30.7 ft NAVD88 grade, with a 57.4 ft main roof and 90.9 ft 2026 QL1 LiDAR-measured steeple peak.",
+      "limits": "Documents sanctuary construction year, historic overlay, and exterior LiDAR elevation; stained glass restoration phases and interior sanctuary acoustics are not recorded.",
+      "measured_height_ft": 57.4,
+      "measured_floors": null,
+      "file": "evidence/records/saint-matthew-trinity-lutheran-church.json"
+    },
+    {
+      "id": "sinatra-dr-220-w-hotel-waterfront",
+      "category": "height_verification",
+      "place": {
+        "name": "220 Sinatra Drive / 225 River Street (W Hoboken)",
+        "address": "225 River Street / 220 Sinatra Drive, Hoboken, NJ 07030",
+        "bl": "231.03-3",
+        "building_id": "hob-3091",
+        "lon": -74.027476,
+        "lat": 40.739169,
+        "x": 1557.4,
+        "y": -2673.1,
+        "gz": 12.7
+      },
+      "observation_date": "2009-01-01",
+      "source": "City of Hoboken GIS / NJ MOD-IV Tax Records & Remote-Sensing LiDAR",
+      "source_url": "https://www.hobokennj.gov/",
+      "detail": "2009 South Waterfront redevelopment tower complex (bl 231.03-3, RPA zone, MOD-IV Class 15F with 40 residential condominium units alongside hotel and ground-floor Halifax / Bliss Spa amenities). 2026 QL1 LiDAR measures hob-3091 on Sinatra Drive at 307.5 ft AGL (312.3 ft peak on 12.8 ft NAVD88 grade) \u2014 Hoboken's tallest waterfront building \u2014 while the paired River Street footprint hob-3090 records a 55.3 ft podium roof height with a 305.0 ft tower peak.",
+      "limits": "Verifies exterior LiDAR building envelope heights and municipal parcel classification; interior hotel room counts and private mechanical penthouse equipment are not detailed.",
+      "measured_height_ft": 307.5,
+      "measured_floors": null,
+      "file": "evidence/records/sinatra-dr-220-w-hotel-waterfront.json"
+    },
+    {
+      "id": "sinatra-park-and-pier-c-park",
+      "category": "infrastructure",
+      "place": {
+        "name": "Sinatra Park & Pier C Park",
+        "address": "315-401 Sinatra Drive, Hoboken, NJ 07030",
+        "bl": "233-1",
+        "building_id": "",
+        "lon": -74.02578,
+        "lat": 40.740151,
+        "x": 2025.4,
+        "y": -2312.9,
+        "gz": 7.5
+      },
+      "observation_date": "2010-01-01",
+      "source": "City of Hoboken Waterfront Parks GIS & NJOGIS 2012\u20132025 Aerial Archive",
+      "source_url": "https://www.hobokennj.gov/",
+      "detail": "Connected central waterfront open spaces along Sinatra Drive (bl 231.05-5 at 315 Sinatra Dr and bl 233-1 at 401 Sinatra Dr, RPA zone, Class 15C public property). Sinatra Park sits at ~9.4 ft NAVD88 with an amphitheater and sports field, linked to Pier C Park (~7.6 ft NAVD88 deck), an elevated island-style recreational pier reconstructed and opened in 2010 on the site of the former collapsed shipping pier.",
+      "limits": "Records municipal park parcel geometry, GIS deck elevations, and macro waterfront park opening; tidal surge overtopping dynamics during extreme storms depend on wave height and tide phase.",
+      "measured_height_ft": null,
+      "measured_floors": null,
+      "file": "evidence/records/sinatra-park-and-pier-c-park.json"
+    },
+    {
       "id": "southwest-resiliency-park-2017",
       "category": "infrastructure",
       "place": {
@@ -185,6 +415,167 @@
       "measured_height_ft": 180,
       "measured_floors": 21,
       "file": "evidence/records/stevens-university-center-2022.json"
+    },
+    {
+      "id": "sybils-cave-park-sinatra-dr",
+      "category": "historic",
+      "place": {
+        "name": "Sybil's Cave Park",
+        "address": "Sinatra Drive at Castle Point Bluff, Hoboken, NJ 07030",
+        "bl": "",
+        "building_id": "",
+        "lon": -74.022973,
+        "lat": 40.745213,
+        "x": 2793.2,
+        "y": -464.6,
+        "gz": 8.4
+      },
+      "observation_date": "2008-10-01",
+      "source": "Hoboken Historical Museum & City of Hoboken Parks GIS",
+      "source_url": "https://www.hobokenmuseum.org/",
+      "detail": "Hoboken's oldest surviving man-made structure: an 1832 stone grotto and natural mineral spring carved into the Castle Point serpentinite cliff along Sinatra Drive (~8.4 ft NAVD88 grade). Sealed in the 1930s beneath industrial waterfront fill and excavated for public pocket-park reopening in October 2008 behind a protective iron gate.",
+      "limits": "Documents park coordinates, GIS elevation, and 1832/2008 civic restoration timeline; interior cavern access remains gated and spring water is non-potable.",
+      "measured_height_ft": null,
+      "measured_floors": null,
+      "file": "evidence/records/sybils-cave-park-sinatra-dr.json"
+    },
+    {
+      "id": "washington-st-1000-1036-uptown-storefronts",
+      "category": "streetscape",
+      "place": {
+        "name": "1000\u20131036 Washington Street Uptown Storefronts",
+        "address": "1000-1036 Washington Street, Hoboken, NJ 07030",
+        "bl": "209-33",
+        "building_id": "hob-4021",
+        "lon": -74.027728,
+        "lat": 40.748786,
+        "x": 1468.7,
+        "y": 830.0,
+        "gz": 18.1
+      },
+      "observation_date": "2025-04-01",
+      "source": "City of Hoboken GIS / NJ MOD-IV Tax Records & OpenStreetMap Contributors",
+      "source_url": "https://www.openstreetmap.org/",
+      "detail": "Uptown Washington Street commercial-residential blockfront (C-3 zone, Historic District H1-O, ~16.6\u201318.7 ft NAVD88 grade) spanning 1000 Washington St (bl 209-34, hob-4029, 57.5 ft AGL, 7 units, Better Life Pharmacy), 1002 Washington St (bl 209-33, hob-4021, yr 1901, 51.3 ft AGL, 3 units, Bw\u00e8 Kafe & Yash Liquors), and 1036 Washington St (bl 209-19, hob-3817, 53.4 ft AGL, 5 units, Sorellina).",
+      "limits": "Combines municipal tax parcel records, LiDAR heights, and OSM ground-floor business tags; individual tenant opening dates and interior unit configurations are not recorded.",
+      "measured_height_ft": 51.3,
+      "measured_floors": null,
+      "file": "evidence/records/washington-st-1000-1036-uptown-storefronts.json"
+    },
+    {
+      "id": "washington-st-101-105-commercial",
+      "category": "streetscape",
+      "place": {
+        "name": "101\u2013105 Washington Street Commercial Corner",
+        "address": "101-105 Washington Street, Hoboken, NJ 07030",
+        "bl": "212-1",
+        "building_id": "hob-2928",
+        "lon": -74.030493,
+        "lat": 40.737552,
+        "x": 724.6,
+        "y": -3266.7,
+        "gz": 23.0
+      },
+      "observation_date": "2025-04-01",
+      "source": "City of Hoboken GIS / NJ MOD-IV Tax Records & OpenStreetMap Contributors",
+      "source_url": "https://www.openstreetmap.org/",
+      "detail": "1929 commercial building (MOD-IV Class 4A, C-2 zone, Historic District H1-O) at the corner of 1st and Washington Streets. Municipal GIS records a 23.0 ft NAVD88 grade, 47.2 ft 2026 QL1 LiDAR roof height (59.0 ft peak), and OpenStreetMap maps a ground-floor Whole Foods Market supermarket.",
+      "limits": "Documents municipal parcel classification, exterior LiDAR roof massing, and mapped ground-floor retail occupancy; does not establish lease terms, interior square footage, or storefront renovation history.",
+      "measured_height_ft": 47.2,
+      "measured_floors": null,
+      "file": "evidence/records/washington-st-101-105-commercial.json"
+    },
+    {
+      "id": "washington-st-102-mixed-use",
+      "category": "streetscape",
+      "place": {
+        "name": "102 Washington Street Mixed-Use Block",
+        "address": "102 Washington Street, Hoboken, NJ 07030",
+        "bl": "200-33.01",
+        "building_id": "hob-2913",
+        "lon": -74.031083,
+        "lat": 40.737744,
+        "x": 560.7,
+        "y": -3197.6,
+        "gz": 21.7
+      },
+      "observation_date": "2025-04-01",
+      "source": "City of Hoboken GIS / NJ MOD-IV Tax Records & OpenStreetMap Contributors",
+      "source_url": "https://www.openstreetmap.org/",
+      "detail": "1908 commercial/residential mixed-use parcel (MOD-IV Class 4A/2, 8 units, C-2 zone, Historic District H1-O) across from City Hall. Comprises two adjacent footprint volumes (hob-2913 at 49.5 ft AGL and hob-2923 at 50.1 ft AGL on ~21.4\u201321.7 ft NAVD88 grade) with OSM-mapped ground-floor storefronts including La Isla Restaurant, Imposto\u2019s Pizza & Deli, and Hudson Mart.",
+      "limits": "Reflects municipal tax unit counts, LiDAR exterior heights, and OSM POI tags; upper-story residential layouts and historical facade alterations are not itemized.",
+      "measured_height_ft": 49.5,
+      "measured_floors": null,
+      "file": "evidence/records/washington-st-102-mixed-use.json"
+    },
+    {
+      "id": "washington-st-409-411-historic-row",
+      "category": "streetscape",
+      "place": {
+        "name": "409\u2013411 Washington Street Historic Storefronts",
+        "address": "409-411 Washington Street, Hoboken, NJ 07030",
+        "bl": "215-6",
+        "building_id": "hob-1939",
+        "lon": -74.029314,
+        "lat": 40.741656,
+        "x": 1043.3,
+        "y": -1769.9,
+        "gz": 23.5
+      },
+      "observation_date": "2025-04-01",
+      "source": "City of Hoboken GIS / NJ MOD-IV Tax Records & OpenStreetMap Contributors",
+      "source_url": "https://www.openstreetmap.org/",
+      "detail": "Early-20th-century mid-corridor brick commercial-residential row buildings (yr 1905, C-2 zone, Historic District H1-O) along central Washington Street, where municipal GIS maps 418 Washington St-addressed buildings (229 with OSM storefront/amenity tags). 2026 QL1 LiDAR measures 47.9 ft AGL at 411 Washington St (bl 215-6, Grimaldi's) and 49.5 ft AGL at 409 Washington St (bl 215-5, hob-1949, Bluestone Lane) atop ~23.5 ft NAVD88 grade.",
+      "limits": "Establishes representative early-1900s mixed-use scale and OSM storefront presence; does not verify original storefront carpentry or historic business continuity.",
+      "measured_height_ft": 47.9,
+      "measured_floors": null,
+      "file": "evidence/records/washington-st-409-411-historic-row.json"
+    },
+    {
+      "id": "washington-st-701-709-all-saints",
+      "category": "historic",
+      "place": {
+        "name": "All Saints Episcopal Parish & 709 Washington Street",
+        "address": "701-709 Washington Street, Hoboken, NJ 07030",
+        "bl": "218-1.01",
+        "building_id": "hob-1092",
+        "lon": -74.028253,
+        "lat": 40.744844,
+        "x": 1331.0,
+        "y": -606.9,
+        "gz": 26.0
+      },
+      "observation_date": "2025-04-01",
+      "source": "City of Hoboken Historic Preservation / GIS & NJ MOD-IV Tax Records",
+      "source_url": "https://www.hobokennj.gov/departments/historic-preservation",
+      "detail": "Civic and ecclesiastical corner in Historic District H2-O (R-1 zone) at 7th and Washington Streets. Parcel bl 218-1.01 (701 Washington St, MOD-IV Class 15D church property, hob-1092) sits at 26.1 ft NAVD88 grade with a 32.1 ft roof (34.9 ft peak), adjacent to the 1880 school complex at 709 Washington St (bl 218-3.01, Class 15B, hob-980 at 68.6 ft AGL / 72.0 ft peak and hob-1015 at 60.0 ft AGL).",
+      "limits": "Documents municipal parcel classifications, historic district overlay, and LiDAR heights; congregation merger history and interior sanctuary alterations are not detailed.",
+      "measured_height_ft": 32.1,
+      "measured_floors": null,
+      "file": "evidence/records/washington-st-701-709-all-saints.json"
+    },
+    {
+      "id": "willow-terrace-historic-cottages",
+      "category": "historic",
+      "place": {
+        "name": "Willow Terrace Historic Workers' Cottages",
+        "address": "1-32 Willow Court (Willow Terrace), Hoboken, NJ 07030",
+        "bl": "158-23",
+        "building_id": "hob-1198",
+        "lon": -74.032698,
+        "lat": 40.744573,
+        "x": 100.0,
+        "y": -712.2,
+        "gz": 6.1
+      },
+      "observation_date": "1888-01-01",
+      "source": "City of Hoboken GIS / NJ MOD-IV Tax Records & Hoboken Historical Museum",
+      "source_url": "https://www.hobokenmuseum.org/",
+      "detail": "Mid-1880s cobblestone pedestrian mews of compact brick workers' cottages developed by the Hoboken Land and Improvement Company between Willow and Clinton Avenues (Zone R-WT: 40 buildings across blocks 158, 158.01, and 158.02 with MOD-IV dates 1888\u20131901). Representative 1 Willow Court (bl 158-23, hob-1198, yr 1888) measures 29.7 ft AGL (32.2 ft peak) on a low 6.1 ft NAVD88 grade.",
+      "limits": "Establishes R-WT zoning boundaries, compact ~30 ft cottage scale, and 1880s philanthropic worker-housing origins; post-construction exterior siding and dormer modifications vary by cottage.",
+      "measured_height_ft": 29.7,
+      "measured_floors": null,
+      "file": "evidence/records/willow-terrace-historic-cottages.json"
     }
   ]
 }

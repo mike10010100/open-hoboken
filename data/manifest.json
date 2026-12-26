@@ -1,6 +1,6 @@
 {
   "project": "Open Hoboken",
-  "built_at": "2026-12-26T18:00:11.584515+00:00",
+  "built_at": "2026-12-26T18:49:46.310485+00:00",
   "crs": "EPSG:3424",
   "vertical_datum": "NAVD88 (US survey feet)",
   "origin_epsg3424": [
@@ -8,17 +8,17 @@
     697200.0
   ],
   "counts": {
-    "buildings": 4348,
+    "buildings": 4354,
     "building_provenance": {
-      "h_src:lidar_2014_ql2": 4023,
+      "h_src:lidar_2026": 4335,
       "fp_src:hoboken_gis": 4190,
-      "rf:flat": 3223,
-      "rf:pitched": 874,
-      "h_src:overture_2026": 312,
-      "rf:stepped": 251,
-      "h_src:estimated_default": 11,
-      "h_src:units_inferred": 2,
-      "fp_src:osm_supplement": 153,
+      "rf:flat": 3175,
+      "rf:pitched": 949,
+      "rf:stepped": 230,
+      "h_src:estimated_default": 15,
+      "h_src:overture_2026": 4,
+      "fp_src:lidar_2026_detected": 33,
+      "fp_src:osm_supplement": 126,
       "fp_src:overture_2026": 5
     },
     "sewer_segments": 1671,
@@ -29,7 +29,7 @@
     "hblr_stations": 4,
     "bus_stops": 152,
     "citibike_stations": 29,
-    "evidence_records": 8
+    "evidence_records": 25
   },
   "sources": [
     {
@@ -42,7 +42,7 @@
     },
     {
       "name": "USGS 3DEP NJ_NE6County_B23 (Sep 2026) & NJOGIS QL2 LiDAR",
-      "role": "Sep 2026 1m bare-earth DEM for terrain & flood modeling; NJOGIS Post-Sandy QL2 classified LiDAR for baseline 3D roofs + roof forms (optional --lidar-2026 flag for full 2026 LAZ)"
+      "role": "Sep 2026 1m bare-earth DEM for terrain & flood modeling; Sep 2026 QL1 LAZ point clouds for 3D roofs"
     },
     {
       "name": "Overture Maps Foundation (2026-12-16.0)",
@@ -67,16 +67,16 @@
       "sha256": "38cbd4ee42583d4f3e5f8217b5b3c4ae02addd2001ef265b52dfd2eb39ba8e07"
     },
     "buildings.json": {
-      "bytes": 1856690,
-      "sha256": "513df042b29dc4aa46159d668823fac4f05ed734c553eda51d6ddf868320feb6"
+      "bytes": 1849725,
+      "sha256": "5b3c4c14d0b2064781001281eed62af19dfe6f7a93581da7034ba28bb8b90e60"
     },
     "civic.json": {
-      "bytes": 150756,
-      "sha256": "d3174171b28e1f6e56a0d6d46710437c4853029eb9697760b686dd094e9b8542"
+      "bytes": 150755,
+      "sha256": "cdb26c537db7cdebe65f203bfbe944b0259b304add41ba47f6a6ef46bcae3971"
     },
     "evidence.json": {
-      "bytes": 8946,
-      "sha256": "4e49f34ea1cd1faa96f886ca84efc8f9576e3be63b4b188a4d6a346bbf927f16"
+      "bytes": 32199,
+      "sha256": "77925372130f1d92582b19719c1719365f7be227766aa01ebcb108331295e8f1"
     },
     "landmarks.json": {
       "bytes": 2707,
@@ -107,8 +107,8 @@
       "sha256": "5e4dd258b94347498bb541cfc6193336f558b6e60829c3ff4fc4203ca38a0a2c"
     },
     "trees.json": {
-      "bytes": 708675,
-      "sha256": "3554cd270f3f502ba8e7e7b15ac0da1580e1b4359d486153c4583731b7117730"
+      "bytes": 709104,
+      "sha256": "84100ec589a832f88dbddb4cc66ef2d1b73d8a91bee33ac33f0bed8822b9ef25"
     }
   }
 }

@@ -1,0 +1,18 @@
+{
+  "id": "washington-st-701-709-all-saints",
+  "category": "historic",
+  "place": {
+    "name": "All Saints Episcopal Parish & 709 Washington Street",
+    "address": "701-709 Washington Street, Hoboken, NJ 07030",
+    "bl": "218-1.01",
+    "building_id": "hob-1092",
+    "lon": -74.028253,
+    "lat": 40.744844
+  },
+  "observation_date": "2025-04-01",
+  "source": "City of Hoboken Historic Preservation / GIS & NJ MOD-IV Tax Records",
+  "source_url": "https://www.hobokennj.gov/departments/historic-preservation",
+  "detail": "Civic and ecclesiastical corner in Historic District H2-O (R-1 zone) at 7th and Washington Streets. Parcel bl 218-1.01 (701 Washington St, MOD-IV Class 15D church property, hob-1092) sits at 26.1 ft NAVD88 grade with a 32.1 ft roof (34.9 ft peak), adjacent to the 1880 school complex at 709 Washington St (bl 218-3.01, Class 15B, hob-980 at 68.6 ft AGL / 72.0 ft peak and hob-1015 at 60.0 ft AGL).",
+  "measured_height_ft": 32.1,
+  "limits": "Documents municipal parcel classifications, historic district overlay, and LiDAR heights; congregation merger history and interior sanctuary alterations are not detailed."
+}

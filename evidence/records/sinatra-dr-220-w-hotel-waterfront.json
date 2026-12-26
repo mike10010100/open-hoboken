@@ -1,0 +1,18 @@
+{
+  "id": "sinatra-dr-220-w-hotel-waterfront",
+  "category": "height_verification",
+  "place": {
+    "name": "220 Sinatra Drive / 225 River Street (W Hoboken)",
+    "address": "225 River Street / 220 Sinatra Drive, Hoboken, NJ 07030",
+    "bl": "231.03-3",
+    "building_id": "hob-3091",
+    "lon": -74.027476,
+    "lat": 40.739169
+  },
+  "observation_date": "2009-01-01",
+  "source": "City of Hoboken GIS / NJ MOD-IV Tax Records & Remote-Sensing LiDAR",
+  "source_url": "https://www.hobokennj.gov/",
+  "detail": "2009 South Waterfront redevelopment tower complex (bl 231.03-3, RPA zone, MOD-IV Class 15F with 40 residential condominium units alongside hotel and ground-floor Halifax / Bliss Spa amenities). 2026 QL1 LiDAR measures hob-3091 on Sinatra Drive at 307.5 ft AGL (312.3 ft peak on 12.8 ft NAVD88 grade) — Hoboken's tallest waterfront building — while the paired River Street footprint hob-3090 records a 55.3 ft podium roof height with a 305.0 ft tower peak.",
+  "measured_height_ft": 307.5,
+  "limits": "Verifies exterior LiDAR building envelope heights and municipal parcel classification; interior hotel room counts and private mechanical penthouse equipment are not detailed."
+}

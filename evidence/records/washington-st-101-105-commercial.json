@@ -1,0 +1,18 @@
+{
+  "id": "washington-st-101-105-commercial",
+  "category": "streetscape",
+  "place": {
+    "name": "101–105 Washington Street Commercial Corner",
+    "address": "101-105 Washington Street, Hoboken, NJ 07030",
+    "bl": "212-1",
+    "building_id": "hob-2928",
+    "lon": -74.030493,
+    "lat": 40.737552
+  },
+  "observation_date": "2025-04-01",
+  "source": "City of Hoboken GIS / NJ MOD-IV Tax Records & OpenStreetMap Contributors",
+  "source_url": "https://www.openstreetmap.org/",
+  "detail": "1929 commercial building (MOD-IV Class 4A, C-2 zone, Historic District H1-O) at the corner of 1st and Washington Streets. Municipal GIS records a 23.0 ft NAVD88 grade, 47.2 ft 2026 QL1 LiDAR roof height (59.0 ft peak), and OpenStreetMap maps a ground-floor Whole Foods Market supermarket.",
+  "measured_height_ft": 47.2,
+  "limits": "Documents municipal parcel classification, exterior LiDAR roof massing, and mapped ground-floor retail occupancy; does not establish lease terms, interior square footage, or storefront renovation history."
+}

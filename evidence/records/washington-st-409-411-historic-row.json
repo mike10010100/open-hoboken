@@ -1,0 +1,18 @@
+{
+  "id": "washington-st-409-411-historic-row",
+  "category": "streetscape",
+  "place": {
+    "name": "409–411 Washington Street Historic Storefronts",
+    "address": "409-411 Washington Street, Hoboken, NJ 07030",
+    "bl": "215-6",
+    "building_id": "hob-1939",
+    "lon": -74.029314,
+    "lat": 40.741656
+  },
+  "observation_date": "2025-04-01",
+  "source": "City of Hoboken GIS / NJ MOD-IV Tax Records & OpenStreetMap Contributors",
+  "source_url": "https://www.openstreetmap.org/",
+  "detail": "Early-20th-century mid-corridor brick commercial-residential row buildings (yr 1905, C-2 zone, Historic District H1-O) along central Washington Street, where municipal GIS maps 418 Washington St-addressed buildings (229 with OSM storefront/amenity tags). 2026 QL1 LiDAR measures 47.9 ft AGL at 411 Washington St (bl 215-6, Grimaldi's) and 49.5 ft AGL at 409 Washington St (bl 215-5, hob-1949, Bluestone Lane) atop ~23.5 ft NAVD88 grade.",
+  "measured_height_ft": 47.9,
+  "limits": "Establishes representative early-1900s mixed-use scale and OSM storefront presence; does not verify original storefront carpentry or historic business continuity."
+}

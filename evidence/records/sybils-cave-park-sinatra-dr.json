@@ -1,0 +1,15 @@
+{
+  "id": "sybils-cave-park-sinatra-dr",
+  "category": "historic",
+  "place": {
+    "name": "Sybil's Cave Park",
+    "address": "Sinatra Drive at Castle Point Bluff, Hoboken, NJ 07030",
+    "lon": -74.022973,
+    "lat": 40.745213
+  },
+  "observation_date": "2008-10-01",
+  "source": "Hoboken Historical Museum & City of Hoboken Parks GIS",
+  "source_url": "https://www.hobokenmuseum.org/",
+  "detail": "Hoboken's oldest surviving man-made structure: an 1832 stone grotto and natural mineral spring carved into the Castle Point serpentinite cliff along Sinatra Drive (~8.4 ft NAVD88 grade). Sealed in the 1930s beneath industrial waterfront fill and excavated for public pocket-park reopening in October 2008 behind a protective iron gate.",
+  "limits": "Documents park coordinates, GIS elevation, and 1832/2008 civic restoration timeline; interior cavern access remains gated and spring water is non-potable."
+}

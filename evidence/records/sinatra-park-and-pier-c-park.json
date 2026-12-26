@@ -1,0 +1,16 @@
+{
+  "id": "sinatra-park-and-pier-c-park",
+  "category": "infrastructure",
+  "place": {
+    "name": "Sinatra Park & Pier C Park",
+    "address": "315-401 Sinatra Drive, Hoboken, NJ 07030",
+    "bl": "233-1",
+    "lon": -74.02578,
+    "lat": 40.740151
+  },
+  "observation_date": "2010-01-01",
+  "source": "City of Hoboken Waterfront Parks GIS & NJOGIS 2012–2025 Aerial Archive",
+  "source_url": "https://www.hobokennj.gov/",
+  "detail": "Connected central waterfront open spaces along Sinatra Drive (bl 231.05-5 at 315 Sinatra Dr and bl 233-1 at 401 Sinatra Dr, RPA zone, Class 15C public property). Sinatra Park sits at ~9.4 ft NAVD88 with an amphitheater and sports field, linked to Pier C Park (~7.6 ft NAVD88 deck), an elevated island-style recreational pier reconstructed and opened in 2010 on the site of the former collapsed shipping pier.",
+  "limits": "Records municipal park parcel geometry, GIS deck elevations, and macro waterfront park opening; tidal surge overtopping dynamics during extreme storms depend on wave height and tide phase."
+}

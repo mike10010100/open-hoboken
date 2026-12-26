@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { MapControls } from '../vendor/MapControls.js';
 import { TransitSimulator } from './transitSim.js';
 import { computeHobokenSky, createSkyRig } from './skyClock.js';
+import { buildHeroLandmarks, isHeroLandmark } from './heroLandmarks.js';
 
 /**
  * Open Hoboken 3D City, Subterranean Sewer X-Ray & Storm-Surge Viewer (Three.js WebGL2).
@@ -41,6 +42,13 @@ function auditColor(b) {
   if (b.h_src === 'osm_height') return [0.24, 0.72, 0.95];
   if (b.h_src === 'units_inferred') return [0.65, 0.55, 0.96];
   return [0.92, 0.32, 0.32];                     // Estimated default fallback
+}
+
+function escHtml(s) {
+  return String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
 }
 
 function signedArea2D(ring) {
@@ -343,7 +351,7 @@ export class HobokenViewer3D {
     for (let bIdx = 0; bIdx < buildings.length; bIdx++) {
       const b = buildings[bIdx];
       let ring = b.r;
-      if (!ring || ring.length < 6) {
+      if (!ring || ring.length < 6 || isHeroLandmark(b)) {
         wallRanges.push([wallPos.length / 3, wallPos.length / 3]);
         roofRanges.push([roofPos.length / 3, roofPos.length / 3]);
         continue;
@@ -495,6 +503,10 @@ export class HobokenViewer3D {
     this.roofsMesh.userData = { kind: 'building', triMap: new Int32Array(roofTriToBldg) };
     this.roofRanges = roofRanges;
     this.worldGroup.add(this.roofsMesh);
+
+    // Bespoke Illustrated 3D Hero Landmarks (anchored to measured GIS/LiDAR footprints)
+    this.heroLandmarks = buildHeroLandmarks(buildings, { dusk: this.duskMode });
+    this.worldGroup.add(this.heroLandmarks.group);
 
     // Selection highlight, Hypothetical Shadow Study & Tree Beacon groups
     this.selectionGroup = new THREE.Group();
@@ -970,6 +982,7 @@ export class HobokenViewer3D {
   setShadows(enabled) {
     this.shadowsEnabled = enabled;
     this.sunLight.castShadow = enabled;
+    this.heroLandmarks?.setShadows(enabled);
     this.requestRender(2);
   }
 
@@ -1194,6 +1207,7 @@ export class HobokenViewer3D {
 
     this.wallsMesh.geometry.attributes.color.needsUpdate = true;
     this.roofsMesh.geometry.attributes.color.needsUpdate = true;
+    this.heroLandmarks?.setStyle(mode);
     this.requestRender(2);
   }
 
@@ -1225,6 +1239,7 @@ export class HobokenViewer3D {
       if (this.waterMainsGroup) this.waterMainsGroup.visible = true;
     }
     if (this.transitSim) this.transitSim.setXRay(enabled);
+    this.heroLandmarks?.setXRay(enabled);
     this._updateAtmosphere();
     this.requestRender(2);
     return gOp;
@@ -1295,6 +1310,7 @@ export class HobokenViewer3D {
     if (this.lightsGroup && (sky.isNight || sky.isGolden) && !this.xrayEnabled) {
       this.lightsGroup.visible = true;
     }
+    this.heroLandmarks?.setDusk(this.duskMode || sky.isNight || sky.isGolden);
     if (this.skyRig) this.skyRig.update(sky, tgt.x, tgt.z);
   }
 
@@ -1421,17 +1437,26 @@ export class HobokenViewer3D {
         -((e.clientY - rect.top) / rect.height) * 2 + 1
       );
       this.raycaster.setFromCamera(ndc, this.camera);
-      const targets = [this.roofsMesh, this.wallsMesh];
+      const targets = [this.roofsMesh, this.wallsMesh, ...(this.heroLandmarks?.pickables || [])];
       const hits = this.raycaster.intersectObjects(targets, false);
       if (hits.length) {
         const hit = hits[0];
-        const bIdx = hit.object.userData.triMap[hit.faceIndex];
-        const b = this.data.buildings.buildings[bIdx];
+        const ud = hit.object.userData || {};
+        const bIdx = ud.triMap ? ud.triMap[hit.faceIndex] : ud.bIdx;
+        const b = ud.building || (bIdx != null ? this.data.buildings.buildings[bIdx] : null);
         if (b) {
           tooltip.hidden = false;
           tooltip.style.left = `${Math.min(rect.width - 250, e.clientX - rect.left + 14)}px`;
           tooltip.style.top = `${Math.max(12, e.clientY - rect.top - 12)}px`;
-          tooltip.innerHTML = `<strong>${b.name || b.addr || 'Lot ' + (b.bl || b.id)}</strong><br/>${b.h} ft · Elev ${b.gz} ft${b.yr ? ' · ' + b.yr : ''}`;
+          tooltip.innerHTML = `<strong>${escHtml(b.name || b.addr || 'Lot ' + (b.bl || b.id))}</strong><br/>${escHtml(b.h)} ft · Elev ${escHtml(b.gz)} ft${b.yr ? ' · ' + escHtml(b.yr) : ''}`;
+          dom.style.cursor = 'pointer';
+          return;
+        }
+        if (ud.kind === 'landmark' && ud.title) {
+          tooltip.hidden = false;
+          tooltip.style.left = `${Math.min(rect.width - 250, e.clientX - rect.left + 14)}px`;
+          tooltip.style.top = `${Math.max(12, e.clientY - rect.top - 12)}px`;
+          tooltip.innerHTML = `<strong>${escHtml(ud.title)}</strong><br/>Illustrated 3D Hero Landmark`;
           dom.style.cursor = 'pointer';
           return;
         }
@@ -1740,14 +1765,17 @@ export class HobokenViewer3D {
       }
     }
 
-    // Priority 3: Buildings
-    const bHits = this.raycaster.intersectObjects([this.roofsMesh, this.wallsMesh], false);
+    // Priority 3: Buildings (merged generic buildings + bespoke hero landmarks)
+    const bTargets = [this.roofsMesh, this.wallsMesh, ...(this.heroLandmarks?.pickables || [])];
+    const bHits = this.raycaster.intersectObjects(bTargets, false);
     if (bHits.length) {
-      const bIdx = bHits[0].object.userData.triMap[bHits[0].faceIndex];
-      const b = this.data.buildings.buildings[bIdx];
+      const hit = bHits[0];
+      const ud = hit.object.userData || {};
+      const bIdx = ud.triMap ? ud.triMap[hit.faceIndex] : ud.bIdx;
+      const b = ud.building || (bIdx != null ? this.data.buildings.buildings[bIdx] : null);
       if (b) {
-        this.selectBuilding(bIdx);
-        this.callbacks.onSelectBuilding?.(b, bIdx);
+        if (bIdx != null) this.selectBuilding(bIdx);
+        this.callbacks.onSelectBuilding?.(b, bIdx ?? -1);
       }
     }
   }

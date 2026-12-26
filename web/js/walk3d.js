@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { AWNING_COLORS, buildFacadeLibrary, createStorefrontSignTexture, pickFacadeKey } from './facades.js';
 import { TransitSimulator } from './transitSim.js';
 import { computeHobokenSky, createSkyRig } from './skyClock.js';
+import { buildHeroLandmarks, isHeroLandmark } from './heroLandmarks.js';
 
 /**
  * Open Hoboken Phase 2: Walkable Street-Level 3D Viewer (`HobokenWalk3D`)
@@ -111,6 +112,8 @@ export class HobokenWalk3D {
 
     this._buildTerrainBackdrop();
     this._buildSkylineBackdrop();
+    this.heroLandmarks = buildHeroLandmarks(this.data.buildings.buildings, { dusk: this.duskMode });
+    this.scene.add(this.heroLandmarks.group);
     this._buildWaterPlane();
     this._buildFlowParticles();
     this.transitSim = new TransitSimulator(this.data.transit, { scale: 1.0, dusk: this.duskMode, isStreetWalk: true });
@@ -161,7 +164,7 @@ export class HobokenWalk3D {
     const positions = [];
     const normals = [];
     for (const b of buildings) {
-      if (!b.r || b.r.length < 6) continue;
+      if (!b.r || b.r.length < 6 || isHeroLandmark(b)) continue;
       const n = b.r.length >> 1;
       const baseY = b.gz - 3;
       const topY = b.gz + b.h;
@@ -358,7 +361,7 @@ export class HobokenWalk3D {
     for (let bIdx = 0; bIdx < buildings.length; bIdx++) {
       const b = buildings[bIdx];
       if ((b.cx - cx) ** 2 + (b.cy - cy) ** 2 > R2) continue;
-      if (!b.r || b.r.length < 6) continue;
+      if (!b.r || b.r.length < 6 || isHeroLandmark(b)) continue;
 
       const matKey = pickFacadeKey(b, bIdx);
       const wallMat = this.facades[matKey];
@@ -694,6 +697,7 @@ export class HobokenWalk3D {
     if (wantDusk !== this.duskMode) {
       this.duskMode = wantDusk;
       this.facades = buildFacadeLibrary(wantDusk);
+      this.heroLandmarks?.setDusk(wantDusk);
       this._rebuildNeighborhood(this.posX, this.posY);
     }
     this.scene.background.set(sky.skyHex);
@@ -731,6 +735,7 @@ export class HobokenWalk3D {
     this.sunLight.intensity = enabled ? 0.55 : 1.45;
     this.sunLight.color.set(enabled ? '#fb923c' : '#fff8eb');
     this.facades = buildFacadeLibrary(enabled);
+    this.heroLandmarks?.setDusk(enabled);
     this._rebuildNeighborhood(this.posX, this.posY);
     this.requestRender(3);
   }
@@ -884,7 +889,10 @@ export class HobokenWalk3D {
         return;
       }
     }
-    const vis = this.pickables.filter((o) => o.visible && o.parent?.visible !== false);
+    const vis = [
+      ...this.pickables.filter((o) => o.visible && o.parent?.visible !== false),
+      ...(this.heroLandmarks?.pickables || []),
+    ];
     const hits = this.raycaster.intersectObjects(vis, false);
     if (!hits.length) return;
     const ud = hits[0].object.userData;

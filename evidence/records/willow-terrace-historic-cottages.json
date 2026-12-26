@@ -1,0 +1,18 @@
+{
+  "id": "willow-terrace-historic-cottages",
+  "category": "historic",
+  "place": {
+    "name": "Willow Terrace Historic Workers' Cottages",
+    "address": "1-32 Willow Court (Willow Terrace), Hoboken, NJ 07030",
+    "bl": "158-23",
+    "building_id": "hob-1198",
+    "lon": -74.032698,
+    "lat": 40.744573
+  },
+  "observation_date": "1888-01-01",
+  "source": "City of Hoboken GIS / NJ MOD-IV Tax Records & Hoboken Historical Museum",
+  "source_url": "https://www.hobokenmuseum.org/",
+  "detail": "Mid-1880s cobblestone pedestrian mews of compact brick workers' cottages developed by the Hoboken Land and Improvement Company between Willow and Clinton Avenues (Zone R-WT: 40 buildings across blocks 158, 158.01, and 158.02 with MOD-IV dates 1888–1901). Representative 1 Willow Court (bl 158-23, hob-1198, yr 1888) measures 29.7 ft AGL (32.2 ft peak) on a low 6.1 ft NAVD88 grade.",
+  "measured_height_ft": 29.7,
+  "limits": "Establishes R-WT zoning boundaries, compact ~30 ft cottage scale, and 1880s philanthropic worker-housing origins; post-construction exterior siding and dormer modifications vary by cottage."
+}

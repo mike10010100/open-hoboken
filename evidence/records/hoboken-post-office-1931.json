@@ -1,0 +1,18 @@
+{
+  "id": "hoboken-post-office-1931",
+  "category": "historic",
+  "place": {
+    "name": "Hoboken Main Post Office (Frank Sinatra Post Office)",
+    "address": "89 River Street, Hoboken, NJ 07030",
+    "bl": "231.01-1",
+    "building_id": "hob-3020",
+    "lon": -74.028437,
+    "lat": 40.736704
+  },
+  "observation_date": "1931-01-01",
+  "source": "City of Hoboken GIS / Historic Preservation & U.S. Treasury Supervising Architect Records",
+  "source_url": "https://www.hobokennj.gov/departments/historic-preservation",
+  "detail": "Beaux-Arts and Art Deco federal post office constructed 1930–1931 under Supervising Architect James A. Wetmore near Hoboken Terminal (bl 231.01-1, hob-3020, Historic District H1-O, C-1 zone). 2026 QL1 LiDAR measures a 49.0 ft roof height (52.7 ft peak) atop an 8.5 ft NAVD88 grade; mapped in OpenStreetMap as an active USPS facility.",
+  "measured_height_ft": 49.0,
+  "limits": "Documents federal construction period, municipal historic district overlay, and exterior LiDAR height; interior lobby murals, postal sorting operations, and pre-1930 site structures are not itemized."
+}

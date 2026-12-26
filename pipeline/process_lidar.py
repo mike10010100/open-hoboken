@@ -235,14 +235,36 @@ def extract_new_lidar_buildings(dem_3ft: np.ndarray, bldg_dsm: np.ndarray, exist
 
     tree = STRtree(existing_polys_local) if existing_polys_local else None
     new_buildings = []
-    # Also load city limits to restrict strictly inside Hoboken
+    # Also load city limits & land parcels to restrict strictly inside Hoboken & exclude viaduct/river artifacts
     limits_path = SOURCES_RAW / "city_limits.json"
     city_poly = None
+    to_local = Transformer.from_crs("EPSG:4326", CRS_LOCAL, always_xy=True)
     if limits_path.exists():
         lim_gj = json.loads(limits_path.read_text(encoding="utf-8"))
-        to_local = Transformer.from_crs("EPSG:4326", CRS_LOCAL, always_xy=True)
         from shapely.ops import transform as shp_transform, unary_union
         city_poly = unary_union([shp_transform(to_local.transform, shape(f["geometry"])) for f in lim_gj.get("features", []) if f.get("geometry")])
+
+    land_parcel_polys = []
+    modiv_path = SOURCES_RAW / "parcels_modiv.json"
+    if modiv_path.exists():
+        from shapely.ops import transform as shp_transform, unary_union
+        modiv_gj = json.loads(modiv_path.read_text(encoding="utf-8"))
+        for f in modiv_gj.get("features", []):
+            p = f.get("properties") or {}
+            bdesc = str(p.get("BLDG_DESC") or "").strip().upper()
+            fname = str(p.get("FAC_NAME") or "").strip().upper()
+            ploc = str(p.get("PROP_LOC") or "").strip().upper()
+            if bdesc == "HUDSON RIVER" or fname == "RIVER" or "HUDSON RIVER" in ploc:
+                continue
+            g = f.get("geometry")
+            if not g:
+                continue
+            shp = shp_transform(to_local.transform, shape(g))
+            if not shp.is_valid:
+                shp = shp.buffer(0)
+            if not shp.is_empty:
+                land_parcel_polys.append(shp)
+    land_parcel_tree = STRtree(land_parcel_polys) if land_parcel_polys else None
 
     slices = ndimage.find_objects(labeled)
     for cid, sl in enumerate(slices, start=1):
@@ -282,6 +304,17 @@ def extract_new_lidar_buildings(dem_3ft: np.ndarray, bldg_dsm: np.ndarray, exist
         # Must lie inside Hoboken city limits
         if city_poly is not None and not city_poly.contains(poly.centroid):
             continue
+
+        # Filter out elevated highway viaducts & river/barge artifacts outside land parcels
+        mrr_coords = list(poly.minimum_rotated_rectangle.exterior.coords)
+        e1 = math.hypot(mrr_coords[1][0] - mrr_coords[0][0], mrr_coords[1][1] - mrr_coords[0][1])
+        e2 = math.hypot(mrr_coords[2][0] - mrr_coords[1][0], mrr_coords[2][1] - mrr_coords[1][1])
+        w_ft, l_ft = min(e1, e2), max(e1, e2)
+        if land_parcel_tree is not None:
+            hits_lp = [land_parcel_polys[idx] for idx in land_parcel_tree.query(poly)]
+            p_ov = unary_union(hits_lp).intersection(poly).area if hits_lp else 0.0
+            if p_ov / max(poly.area, 1.0) < 0.25 and (w_ft < 20.0 or (l_ft / max(w_ft, 0.1)) > 3.5):
+                continue
 
         # Check overlap with existing Hoboken Building_Footprints -> keep only genuinely NEW / UNMAPPED buildings (<20% overlap!)
         if tree is not None:

@@ -1,0 +1,18 @@
+{
+  "id": "castle-point-terrace-h3-district",
+  "category": "historic",
+  "place": {
+    "name": "Castle Point Terrace Historic District (H3-O)",
+    "address": "800-809 Castle Point Terrace, Hoboken, NJ 07030",
+    "bl": "237-23",
+    "building_id": "hob-823",
+    "lon": -74.026388,
+    "lat": 40.745794
+  },
+  "observation_date": "1900-01-01",
+  "source": "City of Hoboken Historic Preservation / GIS & NJ MOD-IV Tax Records",
+  "source_url": "https://www.hobokennj.gov/departments/historic-preservation",
+  "detail": "Turn-of-the-century residential enclave (Historic District H3-O, R-CP / UD zones) perched along the Castle Point serpentinite bluff. Across 100 H3-O buildings in municipal GIS (median MOD-IV year 1901), grades climb sharply from ~40 ft on Hudson St to 57–81 ft NAVD88 on Castle Point Terrace; representative 800 Castle Point Terrace (bl 237-23, hob-823, yr 1900) measures 41.9 ft AGL (44.3 ft peak) atop a 57.4 ft NAVD88 grade.",
+  "measured_height_ft": 41.9,
+  "limits": "Summarizes H3-O district parcel age distribution, bluff topography, and representative building height; individual carriage-house alterations and private interior layouts are not detailed."
+}

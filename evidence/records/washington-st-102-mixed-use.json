@@ -1,0 +1,18 @@
+{
+  "id": "washington-st-102-mixed-use",
+  "category": "streetscape",
+  "place": {
+    "name": "102 Washington Street Mixed-Use Block",
+    "address": "102 Washington Street, Hoboken, NJ 07030",
+    "bl": "200-33.01",
+    "building_id": "hob-2913",
+    "lon": -74.031083,
+    "lat": 40.737744
+  },
+  "observation_date": "2025-04-01",
+  "source": "City of Hoboken GIS / NJ MOD-IV Tax Records & OpenStreetMap Contributors",
+  "source_url": "https://www.openstreetmap.org/",
+  "detail": "1908 commercial/residential mixed-use parcel (MOD-IV Class 4A/2, 8 units, C-2 zone, Historic District H1-O) across from City Hall. Comprises two adjacent footprint volumes (hob-2913 at 49.5 ft AGL and hob-2923 at 50.1 ft AGL on ~21.4–21.7 ft NAVD88 grade) with OSM-mapped ground-floor storefronts including La Isla Restaurant, Imposto’s Pizza & Deli, and Hudson Mart.",
+  "measured_height_ft": 49.5,
+  "limits": "Reflects municipal tax unit counts, LiDAR exterior heights, and OSM POI tags; upper-story residential layouts and historical facade alterations are not itemized."
+}

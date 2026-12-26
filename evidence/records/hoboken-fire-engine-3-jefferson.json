@@ -1,0 +1,18 @@
+{
+  "id": "hoboken-fire-engine-3-jefferson",
+  "category": "historic",
+  "place": {
+    "name": "Hoboken Fire Department Engine Company No. 3",
+    "address": "201 Jefferson Street, Hoboken, NJ 07030",
+    "bl": "40-1",
+    "building_id": "hob-2346",
+    "lon": -74.037602,
+    "lat": 40.740118
+  },
+  "observation_date": "1915-01-01",
+  "source": "City of Hoboken GIS / Municipal Historic Records & OpenStreetMap Contributors",
+  "source_url": "https://www.hobokennj.gov/",
+  "detail": "Historic municipal firehouse and Hoboken Fire Department Headquarters built in 1915 in Italian Villa style by architects Fagan & Briscoe (bl 40-1, hob-2346, R-2 zone, MOD-IV Class 15C public property). Located in Hoboken's low-lying western flood basin at 4.6 ft NAVD88 grade, with 2026 QL1 LiDAR measuring a 49.5 ft main roof height and 75.9 ft hose-drying tower peak.",
+  "measured_height_ft": 49.5,
+  "limits": "Documents firehouse construction year, architectural attribution, and LiDAR tower elevation; active apparatus deployment and flood-proofing retrofits are not logged."
+}
